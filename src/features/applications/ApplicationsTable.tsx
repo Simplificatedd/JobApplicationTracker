@@ -306,7 +306,6 @@ export const APPLICATION_TABLE_COLUMNS: Array<{
   {
     canHide: false,
     id: "actions",
-    key: "actions",
     label: "Actions",
     minWidth: 56,
     width: 100,

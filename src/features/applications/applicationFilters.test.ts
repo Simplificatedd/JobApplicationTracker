@@ -133,6 +133,12 @@ describe("default application sorting", () => {
     ).toEqual(DEFAULT_SORT_STATE);
   });
 
+  it("resets a saved Actions sort, which is no longer offered (#308)", () => {
+    expect(
+      normalizeApplicationSort({ column: "actions", direction: "descending" }),
+    ).toEqual(DEFAULT_SORT_STATE);
+  });
+
   it("sorts applications by offer deadline", () => {
     const laterOffer = {
       ...baseApplication,

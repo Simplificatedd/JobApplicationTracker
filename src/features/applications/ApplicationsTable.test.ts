@@ -93,6 +93,18 @@ describe("stretchColumnWidthsToViewport", () => {
   });
 });
 
+describe("Actions column header (#308)", () => {
+  const header = (all: Element[], label: string) => all.find((e) => e.type === "th" && e.props.title === label)!;
+  const sortButton = (th: Element) => elements(th.props.children).find((e) => e.type === "button" && !("aria-label" in e.props));
+
+  it("has no sort button while other columns keep theirs", () => {
+    const { all } = renderTable(926);
+    expect(sortButton(header(all, "Actions"))).toBeUndefined();
+    expect(header(all, "Actions").props["aria-sort"]).toBeUndefined();
+    expect(sortButton(header(all, "Job Title"))).toBeDefined();
+  });
+});
+
 describe("keyboard focus beside pinned columns", () => {
   it("pads the scroll area by the pinned Job Title and Actions widths plus ring room", () => {
     expect(getPinnedScrollPadding(["jobTitle", "status", "actions"], DEFAULT_COLUMN_WIDTHS)).toBe(

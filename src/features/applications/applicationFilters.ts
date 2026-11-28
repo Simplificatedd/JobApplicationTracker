@@ -47,8 +47,7 @@ export type SortColumn =
   | "coverLetterVersion"
   | "salary"
   | "notes"
-  | "updatedAt"
-  | "actions";
+  | "updatedAt";
 export type SortDirection = "ascending" | "descending";
 
 export interface ApplicationFilters {
@@ -141,7 +140,6 @@ const APPLICATION_SORT_COLUMNS: SortColumn[] = [
   "salary",
   "notes",
   "updatedAt",
-  "actions",
 ];
 
 export function normalizeApplicationSort(
@@ -477,10 +475,6 @@ function getSortValue(application: Application, column: SortColumn) {
 
   if (column === "resume") {
     return application.resumeId ?? "";
-  }
-
-  if (column === "actions") {
-    return application.archivedAt ?? "";
   }
 
   return String(application[column] ?? "").toLowerCase();
