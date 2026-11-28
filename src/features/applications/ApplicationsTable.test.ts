@@ -103,6 +103,25 @@ describe("Actions column header (#308)", () => {
     expect(header(all, "Actions").props["aria-sort"]).toBeUndefined();
     expect(sortButton(header(all, "Job Title"))).toBeDefined();
   });
+
+  it("has no resize handle and ignores a saved width, while other columns still resize", () => {
+    const { all, colWidths, separator } = renderTable(926, { ...DEFAULT_COLUMN_WIDTHS, actions: 300 });
+    expect(separator("Actions")).toBeUndefined();
+    expect(separator("Job Title")).toBeDefined();
+    expect(colWidths.at(-1)).toBe(DEFAULT_COLUMN_WIDTHS.actions);
+    expect(all.some((e) => e.type === "th" && e.props.title === "Actions")).toBe(true);
+  });
+
+  it("resizes other columns as if Actions had its default width", () => {
+    const resize = (columnWidths: typeof DEFAULT_COLUMN_WIDTHS) => {
+      const { onColumnWidthsChange, separator } = renderTable(1566, columnWidths);
+      (separator("Job Title").props.onKeyDown as (event: { key: string }) => void)({ key: "ArrowRight" });
+      return onColumnWidthsChange.mock.calls[0][0] as typeof DEFAULT_COLUMN_WIDTHS;
+    };
+    const fromOldWidth = resize({ ...DEFAULT_COLUMN_WIDTHS, actions: 300 });
+    expect(fromOldWidth).toEqual(resize(DEFAULT_COLUMN_WIDTHS));
+    expect(fromOldWidth.actions).toBe(DEFAULT_COLUMN_WIDTHS.actions);
+  });
 });
 
 describe("keyboard focus beside pinned columns", () => {

@@ -325,7 +325,7 @@ export const DEFAULT_COLUMN_WIDTHS = APPLICATION_TABLE_COLUMNS.reduce(
 export function ApplicationsTable({
   applications,
   coverLetters,
-  columnWidths: savedColumnWidths,
+  columnWidths: storedColumnWidths,
   emptyAction,
   emptyBody = "New entries will appear here once they are added.",
   emptyTitle = "No applications yet",
@@ -348,6 +348,12 @@ export function ApplicationsTable({
   visibleApplicationColumns,
   workingResumeId,
 }: ApplicationsTableProps) {
+  // Actions can't be resized, so a width saved before #308 is ignored here,
+  // where showing, dragging and resetting all read it.
+  const savedColumnWidths = {
+    ...storedColumnWidths,
+    actions: DEFAULT_COLUMN_WIDTHS.actions,
+  };
   const [tableViewportWidth, setTableViewportWidth] = useState(0);
   // Widths shown while dragging; they are saved once the pointer is released.
   const [draftColumnWidths, setDraftColumnWidths] =
@@ -642,7 +648,7 @@ export function ApplicationsTable({
                             {column.label}
                           </span>
                         )}
-                        {enableDraggableColumnWidths ? (
+                        {enableDraggableColumnWidths && column.id !== "actions" ? (
                           <button
                             aria-label={`Resize ${column.label} column`}
                             aria-orientation="vertical"
