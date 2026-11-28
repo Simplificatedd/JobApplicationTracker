@@ -667,7 +667,7 @@ describe("application entries across layouts (#217)", () => {
     const html = renderPage("");
     for (const id of [titleMatch.id, descriptionMatch.id]) {
       const marked = html.match(new RegExp(`<(\\w+)[^>]*data-application-id="${id}"`, "g")) ?? [];
-      expect(marked.map((tag) => tag.slice(1, tag.indexOf(" "))).sort()).toEqual(["article", "button", "button"]);
+      expect(marked.map((tag) => tag.slice(1, tag.indexOf(" "))).sort()).toEqual(["button", "button", "button"]);
     }
   });
 });
@@ -703,6 +703,26 @@ describe("table rows keep table semantics (#301)", () => {
 
   it("nests no button inside another button", () => {
     expect(hasNestedButton(tbody)).toBe(false);
+  });
+});
+
+describe("application cards keep their own semantics (#301)", () => {
+  const html = renderPage("");
+  const cards = html.match(/<article class="application-card[\s\S]*?<\/article>/g) ?? [];
+
+  it("leaves cards as plain articles that are not tab stops", () => {
+    expect(cards.length).toBeGreaterThan(0);
+    for (const card of cards) {
+      expect(card.slice(0, card.indexOf(">"))).not.toMatch(/role=|tabindex=/);
+    }
+  });
+
+  it("opens details from a full-width job title button and nests no buttons", () => {
+    const card = cards.find((item) => item.includes(titleMatch.jobTitle)) ?? "";
+    const title = card.match(new RegExp(`<button[^>]*aria-label="Open details for ${titleMatch.jobTitle}"[^>]*>`))?.[0] ?? "";
+    expect(title).toContain(`data-application-id="${titleMatch.id}"`);
+    expect(title).toContain("w-full min-w-0");
+    for (const item of cards) expect(hasNestedButton(item)).toBe(false);
   });
 });
 

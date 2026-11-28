@@ -1,6 +1,5 @@
 import type { JobApplication, ResumeFile } from "../../types/application";
 import {
-  type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
@@ -1203,19 +1202,9 @@ function ApplicationCard({
   visibleColumnIds: ApplicationColumnId[];
   workingResumeId: string | null;
 }) {
+  // Like the table row: click anywhere, or use the job title button.
   function openFromCardClick(event: ReactMouseEvent<HTMLElement>) {
     if (!shouldIgnoreEntryOpen(event.target, event.currentTarget)) {
-      event.currentTarget.blur();
-      onOpenApplication(application.id);
-    }
-  }
-
-  function openFromCardKeyDown(event: ReactKeyboardEvent<HTMLElement>) {
-    if (
-      (event.key === "Enter" || event.key === " ") &&
-      !shouldIgnoreEntryOpen(event.target, event.currentTarget)
-    ) {
-      event.preventDefault();
       onOpenApplication(application.id);
     }
   }
@@ -1229,19 +1218,20 @@ function ApplicationCard({
 
   return (
     <article
-      aria-label={`Open details for ${application.jobTitle}`}
-      data-application-id={application.id}
-      className="application-card cursor-pointer rounded-lg border border-border bg-surface px-4 py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+      className="application-card cursor-pointer rounded-lg border border-border bg-surface px-4 py-4"
       onClick={openFromCardClick}
-      onKeyDown={openFromCardKeyDown}
-      role="button"
-      tabIndex={0}
     >
       <div className="flex min-w-0 items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="block max-w-full text-left text-sm font-semibold leading-5 text-foreground">
+          <button
+            aria-label={`Open details for ${application.jobTitle}`}
+            className="block w-full min-w-0 max-w-full rounded-sm text-left text-sm font-semibold leading-5 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            data-application-id={application.id}
+            onClick={() => onOpenApplication(application.id)}
+            type="button"
+          >
             {application.jobTitle}
-          </p>
+          </button>
           {showArchivedBadge ? (
             <div className="mt-1">
               <ArchivedBadge />
