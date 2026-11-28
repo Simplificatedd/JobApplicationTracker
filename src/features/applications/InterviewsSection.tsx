@@ -6,7 +6,7 @@ import {
   INTERVIEW_MODE_OPTIONS,
   INTERVIEW_TYPE_OPTIONS,
 } from "../../lib/constants";
-import { changedDraftFields } from "../../lib/editIntent";
+import { changedDraftFields, getInlineEditorState, type InlineEditorState } from "../../lib/editIntent";
 import { formatDateTime } from "../../lib/format";
 import {
   calculateInterviewDeadline,
@@ -30,7 +30,7 @@ import { validateInterviewRound } from "./applicationForm";
 import { InterviewDeadlineFields } from "./InterviewDeadlineFields";
 
 interface InterviewsSectionProps {
-  onEditingChange?: (editing: boolean) => void;
+  onEditingChange?: (state: InlineEditorState) => void;
   onConvert: (id: string) => Promise<MutationResult<Assessment>>;
   application: Application;
   interviews: Interview[];
@@ -70,22 +70,25 @@ export function InterviewsSection({
 }: InterviewsSectionProps) {
   const [editingId, setEditingId] = useState<string | "new" | null>(null);
   const [draft, setDraft] = useState<InterviewDraft | null>(null);
+  const [initialDraft, setInitialDraft] = useState<InterviewDraft | null>(null);
   const [editBase, setEditBase] = useState<Interview | undefined>();
   const [error, setError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const sortedInterviews = sortInterviewHistory(interviews);
 
-  const editorOpen = Boolean(draft) || isSaving;
+  const editorState = getInlineEditorState(draft, initialDraft, isSaving);
   const { sectionRef, rememberOpener } = useEditorFocus(Boolean(draft), '[data-stage-add="interview"]');
   useEffect(() => {
-    onEditingChange?.(editorOpen);
-    return () => onEditingChange?.(false);
-  }, [editorOpen, onEditingChange]);
+    onEditingChange?.(editorState);
+    return () => onEditingChange?.("closed");
+  }, [editorState, onEditingChange]);
 
   function startAdding() {
     rememberOpener();
     setEditingId("new");
-    setDraft(createDraft(undefined, getNextInterviewRound(interviews)));
+    const next = createDraft(undefined, getNextInterviewRound(interviews));
+    setDraft(next);
+    setInitialDraft(next);
     setError("");
   }
 
@@ -93,7 +96,9 @@ export function InterviewsSection({
     rememberOpener();
     setEditBase(structuredClone(interview));
     setEditingId(interview.id);
-    setDraft(createDraft(interview));
+    const next = createDraft(interview);
+    setDraft(next);
+    setInitialDraft(next);
     setError("");
   }
 

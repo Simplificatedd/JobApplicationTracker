@@ -20,7 +20,7 @@ import {
   APPLICATION_STATUSES,
   getInterviewTypeLabel,
 } from "../../lib/constants";
-import { changedDraftFields } from "../../lib/editIntent";
+import { changedDraftFields, getInlineEditorState, type InlineEditorState } from "../../lib/editIntent";
 import {
   APPLICATION_SOURCES,
   JOB_TYPE_LABELS,
@@ -159,10 +159,12 @@ export function ApplicationDetailPanel({
   const [isEditing, setIsEditing] = useState(false);
   const isPhone = usePhoneLayout();
   const editViewportStyle = useVisibleViewportStyle(isEditing && isPhone);
-  const [interviewEditorOpen, setInterviewEditorOpen] = useState(false);
-  const [assessmentEditorOpen, setAssessmentEditorOpen] = useState(false);
-  const [notesEditorOpen, setNotesEditorOpen] = useState(false);
-  const nestedEditorOpen = interviewEditorOpen || assessmentEditorOpen || notesEditorOpen;
+  const [interviewEditor, setInterviewEditor] = useState<InlineEditorState>("closed");
+  const [assessmentEditor, setAssessmentEditor] = useState<InlineEditorState>("closed");
+  const [notesEditor, setNotesEditor] = useState<InlineEditorState>("closed");
+  const nestedEditors = [interviewEditor, assessmentEditor, notesEditor];
+  const nestedEditorOpen = nestedEditors.some((state) => state !== "closed");
+  const nestedEditorSaving = nestedEditors.includes("saving");
   const [isActionPending, setIsActionPending] = useState(false);
   const [actionError, setActionError] = useState("");
   const [isActionsMenuOpen, setIsActionsMenuOpen] = useState(false);
@@ -350,15 +352,16 @@ export function ApplicationDetailPanel({
 
   function requestClose() {
     // Covers Escape, the backdrop and the Close button.
-    if (isSaving || nestedEditorOpen || isActionPending) {
+    if (isSaving || nestedEditorSaving || isActionPending) {
       return;
     }
 
     if (
-      isEditing &&
-      (isDraftDirty(draft, editBase) ||
-        resumeUploadFile ||
-        coverLetterUploadFile)
+      nestedEditors.includes("dirty") ||
+      (isEditing &&
+        (isDraftDirty(draft, editBase) ||
+          resumeUploadFile ||
+          coverLetterUploadFile))
     ) {
       setIsDiscardWarningOpen(true);
       return;
@@ -533,7 +536,7 @@ export function ApplicationDetailPanel({
             )}
             <button
               className="icon-button"
-              disabled={isSaving || nestedEditorOpen || isActionPending}
+              disabled={isSaving || nestedEditorSaving || isActionPending}
               onClick={requestClose}
               title="Close"
               type="button"
@@ -574,7 +577,6 @@ export function ApplicationDetailPanel({
         ) : null}
 
         {actionError ? <p className="px-4 py-2 text-sm font-medium text-destructive" role="alert">{actionError}</p> : null}
-        {nestedEditorOpen ? <p className="px-4 py-2 text-sm text-muted" role="status">Save or cancel the open edit before closing details.</p> : null}
         <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6">
           {isEditing ? (
             <EditForm
@@ -597,9 +599,9 @@ export function ApplicationDetailPanel({
             />
           ) : (
             <ReadOnlyDetails
-              onInterviewEditingChange={setInterviewEditorOpen}
-              onAssessmentEditingChange={setAssessmentEditorOpen}
-              onNotesEditingChange={setNotesEditorOpen}
+              onInterviewEditingChange={setInterviewEditor}
+              onAssessmentEditingChange={setAssessmentEditor}
+              onNotesEditingChange={setNotesEditor}
               onOpenContacts={onOpenContacts}
               activities={activities}
               application={application}
@@ -646,7 +648,7 @@ export function ApplicationDetailPanel({
         ) : null}
         {isDiscardWarningOpen ? (
           <UnsavedChangesDialog
-            body="Discard unsaved application edits and close details?"
+            body="Discard unsaved changes and close details?"
             confirmLabel="Discard and close"
             onCancel={() => setIsDiscardWarningOpen(false)}
             onConfirm={discardAndClose}
@@ -683,9 +685,9 @@ function ReadOnlyDetails({
   workingResumeId,
   workingCoverLetterId,
 }: {
-  onInterviewEditingChange: (editing: boolean) => void;
-  onAssessmentEditingChange: (editing: boolean) => void;
-  onNotesEditingChange: (editing: boolean) => void;
+  onInterviewEditingChange: (state: InlineEditorState) => void;
+  onAssessmentEditingChange: (state: InlineEditorState) => void;
+  onNotesEditingChange: (state: InlineEditorState) => void;
   onOpenContacts?: () => void;
   activities: Activity[];
   application: Application;
@@ -1663,7 +1665,7 @@ function NotesSection({
   onUpdate,
 }: {
   application: Application;
-  onEditingChange: (editing: boolean) => void;
+  onEditingChange: (state: InlineEditorState) => void;
   onUpdate: ApplicationDetailPanelProps["onUpdate"];
 }) {
   const [draft, setDraft] = useState<string | null>(null);
@@ -1673,12 +1675,12 @@ function NotesSection({
   const [isDiscardWarningOpen, setIsDiscardWarningOpen] = useState(false);
   const editButtonRef = useRef<HTMLButtonElement>(null);
   const returnFocus = useRef(false);
-  const editorOpen = draft !== null || isSaving;
+  const editorState = getInlineEditorState(draft, editBase?.notes ?? "", isSaving);
 
   useEffect(() => {
-    onEditingChange(editorOpen);
-    return () => onEditingChange(false);
-  }, [editorOpen, onEditingChange]);
+    onEditingChange(editorState);
+    return () => onEditingChange("closed");
+  }, [editorState, onEditingChange]);
 
   useEffect(() => {
     if (draft === null && returnFocus.current) {

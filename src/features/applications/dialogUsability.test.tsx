@@ -210,35 +210,43 @@ function detailProps(): ComponentProps<typeof ApplicationDetailPanel> {
     onDownloadCoverLetter: vi.fn(), onDownloadResume: vi.fn(), onPreviewResume: vi.fn(), onPreviewCoverLetter: vi.fn(),
   };
 }
-it("keeps details open for either nested editor and blocks switching away from its draft", () => {
+it("closes past a clean inline editor, asks before dropping a changed one and waits for a save (#306)", () => {
   const props = detailProps(); const view = () => render(() => ApplicationDetailPanel(props));
   let tree = view(); const read = named(tree, "ReadOnlyDetails");
-  call(read.props.onInterviewEditingChange, true); call(read.props.onAssessmentEditingChange, true); tree = view();
-  call(tree.props.onRequestClose); expect(props.onClose).not.toHaveBeenCalled();
-  expect(button(tree, "Edit").props.disabled).toBe(true); expect(button(tree, "Close").props.disabled).toBe(true);
-  call(read.props.onInterviewEditingChange, false); tree = view(); call(tree.props.onRequestClose); expect(props.onClose).not.toHaveBeenCalled();
-  call(read.props.onAssessmentEditingChange, false); tree = view(); call(tree.props.onRequestClose); expect(props.onClose).toHaveBeenCalledTimes(1);
+  call(read.props.onInterviewEditingChange, "clean"); call(read.props.onAssessmentEditingChange, "dirty"); tree = view();
+  expect(button(tree, "Edit").props.disabled).toBe(true); expect(button(tree, "Close").props.disabled).toBe(false);
+  expect(text(tree)).not.toContain("Save or cancel");
+  call(tree.props.onRequestClose); tree = view(); expect(props.onClose).not.toHaveBeenCalled();
+  call(named(tree, "UnsavedChangesDialog").props.onCancel); tree = view(); expect(named(tree, "UnsavedChangesDialog")).toBeUndefined();
+  call(read.props.onAssessmentEditingChange, "saving"); tree = view(); expect(button(tree, "Close").props.disabled).toBe(true);
+  call(tree.props.onRequestClose); expect(named(view(), "UnsavedChangesDialog")).toBeUndefined(); expect(props.onClose).not.toHaveBeenCalled();
+  call(read.props.onAssessmentEditingChange, "dirty"); call(view().props.onRequestClose);
+  call(named(view(), "UnsavedChangesDialog").props.onConfirm); expect(props.onClose).toHaveBeenCalledTimes(1);
+  call(read.props.onAssessmentEditingChange, "closed"); call(view().props.onRequestClose); expect(props.onClose).toHaveBeenCalledTimes(2);
 });
 it("reports an interview draft through a pending/failed save and only releases it on explicit Cancel", async () => {
   let resolve!: (value: unknown) => void; const pending = new Promise(resolvePromise => { resolve = resolvePromise; });
   const props: ComponentProps<typeof InterviewsSection> = { application, interviews: [], onEditingChange: vi.fn(), onAdd: vi.fn().mockReturnValue(pending), onUpdate: vi.fn(), onDelete: vi.fn(), onConvert: vi.fn() };
   const view = () => render(() => InterviewsSection(props));
   call(button(view(), "Add interview").props.onClick); let tree = view(); let form = named(tree, "InterviewForm");
+  expect((props.onEditingChange as Mock).mock.lastCall).toEqual(["clean"]);
   call(form.props.onChange, { ...(form.props.draft as object), notes: "Keep this draft" }); tree = view(); form = named(tree, "InterviewForm");
+  expect((props.onEditingChange as Mock).mock.lastCall).toEqual(["dirty"]);
   call(form.props.onSave); tree = view(); form = named(tree, "InterviewForm"); expect(form.props.isSaving).toBe(true);
   call(form.props.onCancel); expect((named(view(), "InterviewForm").props.draft as { notes: string }).notes).toBe("Keep this draft");
   resolve({ ok: false, error: "Offline" }); await Promise.resolve(); await Promise.resolve(); tree = view();
-  expect((props.onEditingChange as Mock).mock.lastCall).toEqual([true]); form = named(tree, "InterviewForm");
+  expect((props.onEditingChange as Mock).mock.lastCall).toEqual(["dirty"]); form = named(tree, "InterviewForm");
   expect((form.props.draft as { notes: string }).notes).toBe("Keep this draft"); call(form.props.onCancel); view();
-  expect((props.onEditingChange as Mock).mock.lastCall).toEqual([false]);
+  expect((props.onEditingChange as Mock).mock.lastCall).toEqual(["closed"]);
 });
 it("keeps an assessment editor registered until its explicit Cancel", () => {
   const props: ComponentProps<typeof AssessmentsSection> = { application, assessments: [], assessmentActions: assessmentActions(), onEditingChange: vi.fn() };
   const view = () => render(() => AssessmentsSection(props));
-  call(button(view(), "Add assessment").props.onClick); let tree = view(); expect((props.onEditingChange as Mock).mock.lastCall).toEqual([true]);
+  call(button(view(), "Add assessment").props.onClick); let tree = view(); expect((props.onEditingChange as Mock).mock.lastCall).toEqual(["clean"]);
   const name = elements(tree).find(e => e.type === "input" && e.props.value === "")!; call(name.props.onChange, { target: { value: "Keep my assessment" } });
   tree = view(); expect(elements(tree).some(e => e.type === "input" && e.props.value === "Keep my assessment")).toBe(true);
-  call(button(tree, "Cancel").props.onClick); view(); expect((props.onEditingChange as Mock).mock.lastCall).toEqual([false]);
+  expect((props.onEditingChange as Mock).mock.lastCall).toEqual(["dirty"]);
+  call(button(tree, "Cancel").props.onClick); view(); expect((props.onEditingChange as Mock).mock.lastCall).toEqual(["closed"]);
 });
 // The second null ref slot is the trigger, declared after the menu wrapper.
 function triggerFocus() {
@@ -317,9 +325,9 @@ it("blocks repeat header actions while one is pending and shows its failure in t
 });
 it("disables the actions menu while a nested editor is open and hides it while editing", () => {
   const props = detailProps(); let tree = render(() => ApplicationDetailPanel(props));
-  call(named(tree, "ReadOnlyDetails").props.onInterviewEditingChange, true); tree = render(() => ApplicationDetailPanel(props));
+  call(named(tree, "ReadOnlyDetails").props.onInterviewEditingChange, "clean"); tree = render(() => ApplicationDetailPanel(props));
   expect(button(tree, "More actions").props.disabled).toBe(true);
-  call(named(tree, "ReadOnlyDetails").props.onInterviewEditingChange, false); tree = render(() => ApplicationDetailPanel(props));
+  call(named(tree, "ReadOnlyDetails").props.onInterviewEditingChange, "closed"); tree = render(() => ApplicationDetailPanel(props));
   call(button(tree, "Edit").props.onClick); tree = render(() => ApplicationDetailPanel(props));
   expect(button(tree, "More actions")).toBeUndefined();
 });
@@ -348,7 +356,7 @@ it("changes the status from the phone header through the guarded header action",
   tree = render(() => ApplicationDetailPanel(props));
   expect(picker(tree).props.value).toBe(application.status);
   expect(elements(tree).some(e => e.props.role === "alert" && text(e.props.children) === "Status could not be saved.")).toBe(true);
-  call(named(tree, "ReadOnlyDetails").props.onInterviewEditingChange, true);
+  call(named(tree, "ReadOnlyDetails").props.onInterviewEditingChange, "clean");
   expect(picker(render(() => ApplicationDetailPanel(props))).props.disabled).toBe(true);
 });
 function bellProps(): ComponentProps<typeof NotificationBell> {
@@ -805,12 +813,19 @@ describe("Edit notes in the detail panel (#288)", () => {
     expect(textarea()).toBeUndefined();
   });
 
-  it("keeps the panel open while notes are being edited", () => {
-    const { props, view, notes } = setup();
+  it("asks before closing over typed notes and closes over untouched ones (#306)", () => {
+    const { props, view, notes, type } = setup();
     call(button(notes(), "Edit notes").props.onClick);
+    type("Unsaved");
     view();
     call(named(view().panel, "NativeModal").props.onRequestClose);
     expect(props.onClose).not.toHaveBeenCalled();
+    expect(named(view().panel, "UnsavedChangesDialog")).toBeDefined();
+    type("Call Friday");
+    view();
+    call(named(view().panel, "UnsavedChangesDialog").props.onCancel);
+    call(named(view().panel, "NativeModal").props.onRequestClose);
+    expect(props.onClose).toHaveBeenCalledTimes(1);
   });
 
   it("shows a rejected save and keeps the draft", async () => {

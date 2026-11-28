@@ -14,3 +14,15 @@ export function changedDraftFields<Draft extends object, Patch extends object>(
   }
   return changes;
 }
+
+// What an inline editor in job details tells the panel, so Close can decide
+// whether to close, ask to discard, or wait for a save.
+export type InlineEditorState = "closed" | "clean" | "dirty" | "saving";
+
+export function getInlineEditorState(draft: unknown, initial: unknown, saving: boolean): InlineEditorState {
+  if (saving) return "saving";
+  if (draft === null || draft === undefined) return "closed";
+  // A field typed into and cleared again counts as unchanged.
+  const comparable = (value: unknown) => JSON.stringify(value, (_key, field) => (field === "" ? undefined : field));
+  return comparable(draft) === comparable(initial) ? "clean" : "dirty";
+}
