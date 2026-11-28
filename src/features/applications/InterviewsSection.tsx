@@ -1,4 +1,4 @@
-import { ExternalLink, Pencil, Plus, Trash2, X } from "lucide-react";
+import { ArrowRightLeft, ExternalLink, Pencil, Plus, Trash2, X } from "lucide-react";
 import { type Dispatch, type SetStateAction, useEffect, useState } from "react";
 import { useEditorFocus } from "../../hooks/useEditorFocus";
 import {
@@ -316,10 +316,11 @@ function InterviewCard({
       </div>
       {!application.archivedAt ? (
         <button
-          className="touch-target mt-3 min-h-8 rounded-md border border-border px-2 text-xs font-semibold"
+          className="touch-target mt-3 inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-border px-3 text-sm font-semibold text-foreground hover:bg-slate-50 max-md:min-h-11"
           onClick={() => void onConvert()}
           type="button"
         >
+          <ArrowRightLeft aria-hidden="true" size={16} />
           Convert to assessment
         </button>
       ) : null}
