@@ -683,6 +683,13 @@ describe("Salary / Pay in the Edit form (#268)", () => {
     expect((props.onUpdate as Mock).mock.calls[0][1]).toEqual({ salary: "$35/hr" });
   });
 
+  it("writes nothing and leaves Edit when saved with no changes (#307)", () => {
+    const { props, view } = setup();
+    call(button(view(), "Save").props.onClick);
+    expect(props.onUpdate).not.toHaveBeenCalled();
+    expect(named(view(), "EditForm")).toBeUndefined();
+  });
+
   it("removes the value when cleared", () => {
     const { props, view, type } = setup();
     type("");

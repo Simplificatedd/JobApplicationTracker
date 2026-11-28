@@ -285,10 +285,17 @@ export function ApplicationDetailPanel({
     setFollowUpAutoResetError("");
     setResumeUploadError("");
     setCoverLetterUploadError("");
+    const update = applicationDraftToUpdate(draft, editBase);
+    // Any write sets Last updated, so a save with nothing changed only leaves Edit mode.
+    if (Object.keys(update).length === 0 && !resumeUploadFile && !coverLetterUploadFile) {
+      setIsEditing(false);
+      return;
+    }
+
     setIsSaving(true);
     const result = await onUpdate(
       application.id,
-      applicationDraftToUpdate(draft, editBase),
+      update,
       resumeUploadFile
         ? {
             file: resumeUploadFile,
