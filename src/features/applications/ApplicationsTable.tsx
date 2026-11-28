@@ -891,32 +891,18 @@ function ApplicationRow({
   visibleColumnIds: ApplicationColumnId[];
   workingResumeId: string | null;
 }) {
+  // Mouse users can click anywhere on the row; keyboard and screen reader
+  // users open details from the job title button, so the row keeps its table role.
   function openFromRowClick(event: ReactMouseEvent<HTMLTableRowElement>) {
     if (!shouldIgnoreEntryOpen(event.target, event.currentTarget)) {
-      event.currentTarget.blur();
-      onOpenApplication(application.id);
-    }
-  }
-
-  function openFromRowKeyDown(event: ReactKeyboardEvent<HTMLTableRowElement>) {
-    if (
-      (event.key === "Enter" || event.key === " ") &&
-      !shouldIgnoreEntryOpen(event.target, event.currentTarget)
-    ) {
-      event.preventDefault();
       onOpenApplication(application.id);
     }
   }
 
   return (
     <tr
-      aria-label={`Open details for ${application.jobTitle}`}
-      data-application-id={application.id}
-      className="group cursor-pointer align-top [&:last-child>td]:border-b-0 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+      className="group cursor-pointer align-top [&:last-child>td]:border-b-0"
       onClick={openFromRowClick}
-      onKeyDown={openFromRowKeyDown}
-      role="button"
-      tabIndex={0}
     >
       {visibleColumnIds.map((columnId) => {
         return (
@@ -929,6 +915,7 @@ function ApplicationRow({
                 enableDeleteActiveApplications={enableDeleteActiveApplications}
                 onArchiveApplication={onArchiveApplication}
                 onDeleteApplication={onDeleteApplication}
+                onOpenApplication={onOpenApplication}
                 onOpenContacts={onOpenContacts}
                 onPreviewResume={onPreviewResume}
                 onRestoreApplication={onRestoreApplication}
@@ -982,6 +969,7 @@ function ApplicationColumnCell({
   enableDeleteActiveApplications,
   onArchiveApplication,
   onDeleteApplication,
+  onOpenApplication,
   onOpenContacts,
   onPreviewResume,
   onRestoreApplication,
@@ -996,6 +984,7 @@ function ApplicationColumnCell({
   enableDeleteActiveApplications: boolean;
   onArchiveApplication: (applicationId: string) => void;
   onDeleteApplication: (applicationId: string) => void;
+  onOpenApplication: (applicationId: string) => void;
   onOpenContacts: (applicationId: string) => void;
   onPreviewResume: (resume: ResumeFile) => Promise<void>;
   onRestoreApplication: (applicationId: string) => void;
@@ -1005,10 +994,20 @@ function ApplicationColumnCell({
   workingResumeId: string | null;
 }) {
   if (columnId === "jobTitle") {
+    // Fills the cell so long titles still truncate; the outline is drawn
+    // inside because the cell clips anything outside it.
     const title = (
-      <span className={`block max-w-full truncate text-left text-sm font-semibold text-foreground underline-offset-2 group-hover:text-primary group-hover:underline ${FULL_JOB_TITLE_WRAP}`}>
-        {application.jobTitle}
-      </span>
+      <button
+        aria-label={`Open details for ${application.jobTitle}`}
+        className="block w-full min-w-0 max-w-full text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+        data-application-id={application.id}
+        onClick={() => onOpenApplication(application.id)}
+        type="button"
+      >
+        <span className={`block max-w-full truncate text-left text-sm font-semibold text-foreground underline-offset-2 group-hover:text-primary group-hover:underline ${FULL_JOB_TITLE_WRAP}`}>
+          {application.jobTitle}
+        </span>
+      </button>
     );
 
     return showArchivedBadge ? (
@@ -1287,6 +1286,7 @@ function ApplicationCard({
                 enableDeleteActiveApplications={enableDeleteActiveApplications}
                 onArchiveApplication={onArchiveApplication}
                 onDeleteApplication={onDeleteApplication}
+                onOpenApplication={onOpenApplication}
                 onOpenContacts={onOpenContacts}
                 onPreviewResume={onPreviewResume}
                 onRestoreApplication={onRestoreApplication}

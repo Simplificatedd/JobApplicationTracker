@@ -667,8 +667,42 @@ describe("application entries across layouts (#217)", () => {
     const html = renderPage("");
     for (const id of [titleMatch.id, descriptionMatch.id]) {
       const marked = html.match(new RegExp(`<(\\w+)[^>]*data-application-id="${id}"`, "g")) ?? [];
-      expect(marked.map((tag) => tag.slice(1, tag.indexOf(" "))).sort()).toEqual(["article", "button", "tr"]);
+      expect(marked.map((tag) => tag.slice(1, tag.indexOf(" "))).sort()).toEqual(["article", "button", "button"]);
     }
+  });
+});
+
+// A button inside another button, found by opening a second one before the first closes.
+function hasNestedButton(html: string) {
+  let depth = 0;
+  for (const [tag] of html.matchAll(/<\/?button\b/g)) {
+    depth += tag === "<button" ? 1 : -1;
+    if (depth > 1) return true;
+  }
+  return false;
+}
+
+describe("table rows keep table semantics (#301)", () => {
+  const html = renderPage("");
+  const tbody = html.slice(html.indexOf("<tbody"), html.indexOf("</tbody>"));
+
+  it("leaves rows as plain table rows that are not tab stops", () => {
+    const rows = tbody.match(/<tr\b[^>]*>/g) ?? [];
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      expect(row).not.toMatch(/role=|tabindex=/);
+    }
+  });
+
+  it("opens details from a full-width job title button with an inside focus outline", () => {
+    const title = tbody.match(new RegExp(`<button[^>]*aria-label="Open details for ${titleMatch.jobTitle}"[^>]*>`))?.[0] ?? "";
+    expect(title).toContain(`data-application-id="${titleMatch.id}"`);
+    expect(title).toContain("w-full min-w-0");
+    expect(title).toContain("focus-visible:-outline-offset-2");
+  });
+
+  it("nests no button inside another button", () => {
+    expect(hasNestedButton(tbody)).toBe(false);
   });
 });
 
@@ -737,7 +771,7 @@ describe("Show full job titles setting (#273)", () => {
       settings: { ...DEFAULT_USER_SETTINGS, showFullJobTitles: true },
       tablePreferences: { ...tablePreferences, includeArchived: true },
     });
-    const wrapper = /<span class="(flex min-w-0 items-center gap-2[^"]*)"><span[^>]*>Software Engineer<\/span><span[^>]*>Archived</.exec(html);
+    const wrapper = /<span class="(flex min-w-0 items-center gap-2[^"]*)"><button[^>]*><span[^>]*>Software Engineer<\/span><\/button><span[^>]*>Archived</.exec(html);
 
     expect(wrapper?.[1]).toContain("[[data-full-job-titles=true]_&amp;]:items-start");
   });
