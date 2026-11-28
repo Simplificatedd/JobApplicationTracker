@@ -10,6 +10,7 @@ import {
   validateAssessment,
   type AssessmentActions,
 } from "../../lib/assessments";
+import { getInlineEditorState, type InlineEditorState } from "../../lib/editIntent";
 import { formatDateTime } from "../../lib/format";
 import { getInterviewTypeLabel } from "../../lib/constants";
 import { getSafeHttpUrl } from "../../lib/urls";
@@ -22,7 +23,7 @@ import type {
 import { InterviewDeadlineFields } from "./InterviewDeadlineFields";
 
 export interface AssessmentSectionProps {
-  onEditingChange?: (editing: boolean) => void;
+  onEditingChange?: (state: InlineEditorState) => void;
   application: Application;
   assessments: Assessment[];
   assessmentActions: AssessmentActions;
@@ -35,6 +36,7 @@ export function AssessmentsSection({
   assessmentActions,
 }: AssessmentSectionProps) {
   const [draft, setDraft] = useState<AssessmentInput | null>(null);
+  const [initialDraft, setInitialDraft] = useState<AssessmentInput | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [original, setOriginal] = useState<Assessment | undefined>();
   const [fixedTime, setFixedTime] = useState(false);
@@ -42,12 +44,12 @@ export function AssessmentsSection({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  const editorOpen = Boolean(draft) || busy;
+  const editorState = getInlineEditorState(draft, initialDraft, busy);
   const { sectionRef, rememberOpener } = useEditorFocus(Boolean(draft), '[data-stage-add="assessment"]');
   useEffect(() => {
-    onEditingChange?.(editorOpen);
-    return () => onEditingChange?.(false);
-  }, [editorOpen, onEditingChange]);
+    onEditingChange?.(editorState);
+    return () => onEditingChange?.("closed");
+  }, [editorState, onEditingChange]);
 
   function edit(assessment?: Assessment, onlyDeadline = false) {
     rememberOpener();
@@ -56,7 +58,7 @@ export function AssessmentsSection({
     setDeadlineOnly(onlyDeadline);
     setError("");
     setFixedTime(Boolean(assessment?.scheduledStart));
-    setDraft(
+    const next: AssessmentInput =
       assessment
         ? {
             applicationId: application.id,
@@ -81,8 +83,9 @@ export function AssessmentsSection({
             proctored: "unknown",
             progress: "not-started",
             result: "pending",
-          },
-    );
+          };
+    setDraft(next);
+    setInitialDraft(next);
   }
 
   function update<Key extends keyof AssessmentInput>(
