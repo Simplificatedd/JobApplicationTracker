@@ -254,6 +254,12 @@ describe("parseDayField (#345)", () => {
   it("caps both day inputs at 365", () => {
     expect(countMatches(renderPage(), 'max="365"')).toBe(2);
   });
+
+  it("asks for whole days without mentioning decimals (#338)", () => {
+    const markup = renderPage();
+    expect(countMatches(markup, 'inputMode="numeric"')).toBe(2);
+    expect(markup).not.toContain("Decimals");
+  });
 });
 
 describe("plain Settings descriptions (#338)", () => {

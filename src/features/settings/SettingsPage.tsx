@@ -387,7 +387,7 @@ export function SettingsPage({
             }
           />
           <NumberField
-            description="Whole days before a newly added application should prompt you to follow up. Decimals round down; 1 to 365."
+            description="Whole days before a newly added application should prompt you to follow up. 1 to 365."
             label="Follow-up prompt after:"
             min={1}
             onChange={(value) =>
@@ -554,7 +554,7 @@ export function SettingsPage({
             }
           />
           <NumberField
-            description="Whole days ahead that count as due soon. Decimals round down; 1 to 365."
+            description="Whole days ahead that count as due soon. 1 to 365."
             label="Due soon means within:"
             min={1}
             onChange={(value) => onUpdateSettings({ dueSoonDays: value })}
@@ -1134,6 +1134,7 @@ function NumberField({
           onKeyDown={(event) => {
             if (event.key === "Enter") event.currentTarget.blur();
           }}
+          inputMode="numeric"
           step={1}
           type="number"
           value={text}
