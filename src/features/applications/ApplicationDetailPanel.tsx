@@ -76,6 +76,7 @@ import {
   AssessmentsSection,
   type AssessmentSectionProps,
 } from "./AssessmentsSection";
+import { Field } from "./Field";
 import { FormSection } from "./FormSection";
 import { InterviewsSection } from "./InterviewsSection";
 import { suggestStatusAfterRemoval } from "../../lib/stageStatus";
@@ -1825,28 +1826,6 @@ function formatInterviewSummary(application: Application) {
   ].filter(Boolean);
 
   return details.length > 0 ? details.join(" / ") : "Not scheduled";
-}
-
-function Field({
-  children,
-  className = "",
-  label,
-  required = false,
-}: {
-  children: React.ReactNode;
-  className?: string;
-  label: string;
-  required?: boolean;
-}) {
-  return (
-    <label className={`block ${className}`}>
-      <span className="mb-1.5 flex items-center gap-1 text-sm font-medium text-foreground">
-        {label}
-        {required ? <span className="text-destructive">*</span> : null}
-      </span>
-      {children}
-    </label>
-  );
 }
 
 type ApplicationDraft = ReturnType<typeof toDraft>;

@@ -1,5 +1,4 @@
 import { MapPin, Upload, X } from "lucide-react";
-import type { ReactNode } from "react";
 import { useState } from "react";
 import {
   APPLICATION_STATUSES,
@@ -49,6 +48,7 @@ import {
   FollowUpAutoResetControls,
   FollowUpScheduleControls,
 } from "./FollowUpControls";
+import { Field } from "./Field";
 import { FormSection } from "./FormSection";
 import { normalizeApplicationUrl } from "../../lib/urls";
 import { InterviewDeadlineFields } from "./InterviewDeadlineFields";
@@ -1202,26 +1202,4 @@ function isFormDirty(
 function trimOptional(value: string) {
   const trimmed = value.trim();
   return trimmed.length > 0 ? trimmed : undefined;
-}
-
-function Field({
-  children,
-  className = "",
-  label,
-  required = false,
-}: {
-  children: ReactNode;
-  className?: string;
-  label: string;
-  required?: boolean;
-}) {
-  return (
-    <label className={`block ${className}`}>
-      <span className="mb-1.5 flex items-center gap-1 text-sm font-medium text-foreground">
-        {label}
-        {required ? <span className="text-destructive">*</span> : null}
-      </span>
-      {children}
-    </label>
-  );
 }
