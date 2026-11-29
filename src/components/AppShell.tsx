@@ -275,6 +275,9 @@ export function AppShell({
     if (isSidebar) {
       changeSidebarState(isNavigationHidden ? lastVisibleState : "hidden");
     } else {
+      // The shown row and its toggle sit at the top of the page, so bring them
+      // into view instead of leaving the focused toggle off screen.
+      if (isRowNavigationHidden) window.scrollTo({ top: 0 });
       setIsRowNavigationHidden((current) => !current);
     }
   }
@@ -314,12 +317,20 @@ export function AppShell({
       className="min-h-dvh bg-background pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] text-foreground"
       style={{ "--app-header-height": `${headerHeight}px` } as CSSProperties}
     >
+      <a
+        className="sr-only rounded-lg bg-primary text-sm font-semibold text-primary-foreground shadow-sm focus:not-sr-only focus:fixed focus:px-4 focus:py-2 focus:left-[calc(1rem+env(safe-area-inset-left))] focus:top-[calc(1rem+env(safe-area-inset-top))] focus:z-50"
+        href="#main-content"
+      >
+        Skip to main content
+      </a>
       <button
         aria-pressed={!isNavigationHidden}
         aria-label={toggleLabel}
         // Clear of the notch in landscape on notched phones (viewport-fit=cover);
         // the insets are 0 elsewhere, so this stays at 1rem on desktop.
-        className={`icon-button fixed left-[calc(1rem+env(safe-area-inset-left))] top-[calc(1rem+env(safe-area-inset-top))] z-30 bg-surface shadow-sm max-md:hidden ${
+        // Below xl a shown navigation row scrolls the toggle away with it, so the
+        // page heading can line up with the content (#327).
+        className={`icon-button ${isNavigationHidden ? "fixed" : "absolute xl:fixed"} left-[calc(1rem+env(safe-area-inset-left))] top-[calc(1rem+env(safe-area-inset-top))] z-30 bg-surface shadow-sm max-md:hidden ${
           // Centre it over the compact rail's icons.
           isCompact ? "xl:left-3" : ""
         }`}
@@ -442,14 +453,15 @@ export function AppShell({
           </div>
         ) : null}
 
-        <main className={`min-w-0 flex-1 ${isApplicationsView ? "xl:flex xl:min-h-0 xl:flex-col" : ""}`}>
+        {/* tabIndex lets the skip link move focus here, so the next Tab enters the page. */}
+        <main id="main-content" tabIndex={-1} className={`min-w-0 flex-1 outline-none ${isApplicationsView ? "xl:flex xl:min-h-0 xl:flex-col" : ""}`}>
           <header
             className={`sticky top-0 z-20 shrink-0 border-b border-border bg-background/95 px-4 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] backdrop-blur md:py-4 lg:px-6 xl:px-8 ${isApplicationsView ? "short:py-2.5" : ""}`}
             ref={headerRef}
           >
             <div className="flex items-center justify-between gap-3">
               <div
-                className={`flex min-w-0 items-center gap-3 md:pl-12 ${headerTitlePadding}`}
+                className={`flex min-w-0 items-center gap-3 ${isNavigationHidden ? "md:pl-12" : ""} ${headerTitlePadding}`}
               >
                 <div className="min-w-0">
                   <h1 className="truncate text-xl font-semibold text-foreground sm:text-2xl">

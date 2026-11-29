@@ -46,6 +46,7 @@ beforeEach(() => {
   host.cursor = 0; host.slots = []; host.effects = []; host.cleanups = [];
   storage.clear(); listeners.clear(); desktop = true;
   vi.stubGlobal("window", {
+    scrollTo: vi.fn(),
     localStorage: { getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => storage.set(key, value) },
     // Only the 1280px query follows `desktop`, so other breakpoint hooks see a non-phone layout.
     matchMedia: (query: string) => ({ get matches() { return query === "(min-width: 1280px)" && desktop; }, addEventListener: (_: string, fn: () => void) => { if (query === "(min-width: 1280px)") onMediaChange = fn; }, removeEventListener() {} }),
@@ -222,5 +223,104 @@ describe("compact rail tooltips", () => {
     call(first.props.onMouseEnter, target);
 
     expect(tooltipText(view())).toBeUndefined();
+  });
+});
+
+describe("page heading and navigation toggle (#327)", () => {
+  // Which Tailwind position and left padding apply at a width: the class with
+  // the largest matching breakpoint wins, as in Tailwind's CSS order.
+  const breakpoints: Record<string, number> = { "": 0, sm: 640, md: 768, lg: 1024, xl: 1280 };
+  function resolve(className: unknown, width: number, pattern: RegExp) {
+    let best: { min: number; value: string } | undefined;
+    for (const token of String(className).split(/\s+/)) {
+      const [prefix, utility] = token.includes(":") ? token.split(":") : ["", token];
+      const min = breakpoints[prefix];
+      if (min === undefined || min > width || !pattern.test(utility)) continue;
+      if (!best || min >= best.min) best = { min, value: utility };
+    }
+    return best?.value;
+  }
+  const positionAt = (className: unknown, width: number) => resolve(className, width, /^(static|relative|absolute|fixed|sticky)$/) ?? "static";
+  const paddingAt = (className: unknown, width: number) => Number(/^pl-(\d+)$/.exec(resolve(className, width, /^pl-\d+$/) ?? "pl-0")![1]) * 4;
+
+  function layout(tree: unknown, width: number) {
+    const all = elements(tree);
+    const toggle = all.find(e => e.props["data-navigation-toggle"])!;
+    // The row around the h1 that carries the heading indent.
+    const title = all.filter(e => e.type === "div" && /\bitems-center gap-3\b/.test(String(e.props.className)) &&
+      elements(e.props.children).some(c => c.type === "h1")).at(-1)!;
+    const container = all.find(e => String(e.props.className).includes("app-container"))!;
+    const hasAside = all.some(e => e.type === "aside");
+    return {
+      toggle: positionAt(toggle.props.className, width),
+      padding: paddingAt(title.props.className, width),
+      // At xl a shown sidebar sits beside main, so the toggle is over the sidebar.
+      sidebarBeside: width >= 1280 && hasAside &&
+        String(container.props.className).split(/\s+/).includes("xl:flex-row"),
+    };
+  }
+
+  // The toggle is 40px wide at 16px, so an indent of 48px keeps the heading clear.
+  function expectHeadingClearOfToggle(state: ReturnType<typeof layout>) {
+    expect(state.padding >= 48 || state.toggle !== "fixed" || state.sidebarBeside).toBe(true);
+  }
+
+  type Row = [string, boolean, "side" | "top", string | null, boolean, string, number];
+  // [label, desktop, mode, saved state, click hide, toggle position, heading indent]
+  const rows: Row[] = [
+    ["below 1280, side, shown", false, "side", null, false, "absolute", 0],
+    ["below 1280, side, hidden", false, "side", null, true, "fixed", 48],
+    ["below 1280, top, shown", false, "top", null, false, "absolute", 0],
+    ["below 1280, top, hidden", false, "top", null, true, "fixed", 48],
+    ["1280 and up, side, expanded", true, "side", "expanded", false, "fixed", 0],
+    ["1280 and up, side, compact", true, "side", "compact", false, "fixed", 0],
+    ["1280 and up, side, hidden", true, "side", "hidden", false, "fixed", 48],
+    ["1280 and up, top, shown", true, "top", null, false, "fixed", 48],
+    ["1280 and up, top, hidden", true, "top", null, true, "fixed", 48],
+  ];
+
+  it.each(rows)("%s", (_, isDesktop, navigationDisplayMode, saved, clickHide, toggle, padding) => {
+    desktop = isDesktop;
+    if (saved) storage.set(SIDEBAR_STATE_STORAGE_KEY, saved);
+    const shell = () => render(() => AppShell(props({ navigationDisplayMode })));
+    if (clickHide) call(byLabel(shell(), `Hide ${navigationDisplayMode} navigation`)!.props.onClick);
+
+    const tree = shell();
+    for (const width of isDesktop ? [1280, 1440] : [768, 1024, 1279]) {
+      const state = layout(tree, width);
+      expect({ toggle: state.toggle, padding: state.padding }).toEqual({ toggle, padding });
+      expectHeadingClearOfToggle(state);
+    }
+  });
+
+  it("moves the toggle and the heading indent together when hiding and showing below 1280px", () => {
+    desktop = false;
+    const shell = () => render(() => AppShell(props()));
+    const at1024 = () => layout(shell(), 1024);
+    expect(at1024()).toMatchObject({ toggle: "absolute", padding: 0 });
+
+    call(byLabel(shell(), "Hide side navigation")!.props.onClick);
+    expect(at1024()).toMatchObject({ toggle: "fixed", padding: 48 });
+    expect(window.scrollTo).not.toHaveBeenCalled();
+
+    // Showing while scrolled down would leave the focused toggle off screen.
+    call(byLabel(shell(), "Show side navigation")!.props.onClick);
+    expect(at1024()).toMatchObject({ toggle: "absolute", padding: 0 });
+    expect(window.scrollTo).toHaveBeenCalledWith({ top: 0 });
+  });
+
+  it("does not scroll when showing the sidebar at 1280px and up, where the toggle stays pinned", () => {
+    storage.set(SIDEBAR_STATE_STORAGE_KEY, "hidden");
+    const shell = () => render(() => AppShell(props()));
+    call(byLabel(shell(), "Show side navigation")!.props.onClick);
+    expect(window.scrollTo).not.toHaveBeenCalled();
+  });
+
+  it("checks positions with the largest matching breakpoint", () => {
+    expect(positionAt("absolute xl:fixed", 1279)).toBe("absolute");
+    expect(positionAt("xl:fixed absolute", 1280)).toBe("fixed");
+    expect(paddingAt("md:pl-12 xl:pl-0", 1024)).toBe(48);
+    expect(paddingAt("md:pl-12 xl:pl-0", 1440)).toBe(0);
+    expect(paddingAt("max-md:pl-12 focus:pl-12", 1024)).toBe(0);
   });
 });

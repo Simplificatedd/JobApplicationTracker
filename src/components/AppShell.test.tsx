@@ -396,3 +396,22 @@ describe("AppShell sidebar state", () => {
     expect(markup).not.toContain("xl:w-16");
   });
 });
+
+describe("skip link (#322)", () => {
+  it.each(["side", "top"] as const)("is the first focusable element in %s mode and targets main", (navigationDisplayMode) => {
+    const html = renderShell({ navigationDisplayMode });
+    const firstFocusable = /<(a|button)\b[^>]*>/.exec(html)?.[0] ?? "";
+
+    expect(firstFocusable).toContain('href="#main-content"');
+    expect(html).toContain(">Skip to main content</a>");
+    expect(/<main\b[^>]*>/.exec(html)?.[0]).toMatch(/id="main-content"[^>]*tabindex="-1"/);
+  });
+
+  // not-sr-only resets padding to 0, so the padding must also be focus-only.
+  it("stays hidden until focused, then shows above the navigation toggle", () => {
+    const linkClass = classOf(renderShell(), 'href="#main-content"').split(" ");
+
+    expect(linkClass).toEqual(expect.arrayContaining(["sr-only", "focus:not-sr-only", "focus:fixed", "focus:z-50", "focus:px-4", "focus:py-2"]));
+    expect(classOf(renderShell(), "data-navigation-toggle")).toContain("z-30");
+  });
+});
