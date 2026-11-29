@@ -1,6 +1,5 @@
 import type { JobApplication, ResumeFile } from "../../types/application";
 import {
-  type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
@@ -307,7 +306,6 @@ export const APPLICATION_TABLE_COLUMNS: Array<{
   {
     canHide: false,
     id: "actions",
-    key: "actions",
     label: "Actions",
     minWidth: 56,
     width: 100,
@@ -327,7 +325,7 @@ export const DEFAULT_COLUMN_WIDTHS = APPLICATION_TABLE_COLUMNS.reduce(
 export function ApplicationsTable({
   applications,
   coverLetters,
-  columnWidths: savedColumnWidths,
+  columnWidths: storedColumnWidths,
   emptyAction,
   emptyBody = "New entries will appear here once they are added.",
   emptyTitle = "No applications yet",
@@ -350,6 +348,12 @@ export function ApplicationsTable({
   visibleApplicationColumns,
   workingResumeId,
 }: ApplicationsTableProps) {
+  // Actions can't be resized, so a width saved before #308 is ignored here,
+  // where showing, dragging and resetting all read it.
+  const savedColumnWidths = {
+    ...storedColumnWidths,
+    actions: DEFAULT_COLUMN_WIDTHS.actions,
+  };
   const [tableViewportWidth, setTableViewportWidth] = useState(0);
   // Widths shown while dragging; they are saved once the pointer is released.
   const [draftColumnWidths, setDraftColumnWidths] =
@@ -644,7 +648,7 @@ export function ApplicationsTable({
                             {column.label}
                           </span>
                         )}
-                        {enableDraggableColumnWidths ? (
+                        {enableDraggableColumnWidths && column.id !== "actions" ? (
                           <button
                             aria-label={`Resize ${column.label} column`}
                             aria-orientation="vertical"
@@ -891,32 +895,18 @@ function ApplicationRow({
   visibleColumnIds: ApplicationColumnId[];
   workingResumeId: string | null;
 }) {
+  // Mouse users can click anywhere on the row; keyboard and screen reader
+  // users open details from the job title button, so the row keeps its table role.
   function openFromRowClick(event: ReactMouseEvent<HTMLTableRowElement>) {
     if (!shouldIgnoreEntryOpen(event.target, event.currentTarget)) {
-      event.currentTarget.blur();
-      onOpenApplication(application.id);
-    }
-  }
-
-  function openFromRowKeyDown(event: ReactKeyboardEvent<HTMLTableRowElement>) {
-    if (
-      (event.key === "Enter" || event.key === " ") &&
-      !shouldIgnoreEntryOpen(event.target, event.currentTarget)
-    ) {
-      event.preventDefault();
       onOpenApplication(application.id);
     }
   }
 
   return (
     <tr
-      aria-label={`Open details for ${application.jobTitle}`}
-      data-application-id={application.id}
-      className="group cursor-pointer align-top [&:last-child>td]:border-b-0 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+      className="group cursor-pointer align-top [&:last-child>td]:border-b-0"
       onClick={openFromRowClick}
-      onKeyDown={openFromRowKeyDown}
-      role="button"
-      tabIndex={0}
     >
       {visibleColumnIds.map((columnId) => {
         return (
@@ -929,6 +919,7 @@ function ApplicationRow({
                 enableDeleteActiveApplications={enableDeleteActiveApplications}
                 onArchiveApplication={onArchiveApplication}
                 onDeleteApplication={onDeleteApplication}
+                onOpenApplication={onOpenApplication}
                 onOpenContacts={onOpenContacts}
                 onPreviewResume={onPreviewResume}
                 onRestoreApplication={onRestoreApplication}
@@ -982,6 +973,7 @@ function ApplicationColumnCell({
   enableDeleteActiveApplications,
   onArchiveApplication,
   onDeleteApplication,
+  onOpenApplication,
   onOpenContacts,
   onPreviewResume,
   onRestoreApplication,
@@ -996,6 +988,7 @@ function ApplicationColumnCell({
   enableDeleteActiveApplications: boolean;
   onArchiveApplication: (applicationId: string) => void;
   onDeleteApplication: (applicationId: string) => void;
+  onOpenApplication: (applicationId: string) => void;
   onOpenContacts: (applicationId: string) => void;
   onPreviewResume: (resume: ResumeFile) => Promise<void>;
   onRestoreApplication: (applicationId: string) => void;
@@ -1005,10 +998,20 @@ function ApplicationColumnCell({
   workingResumeId: string | null;
 }) {
   if (columnId === "jobTitle") {
+    // Fills the cell so long titles still truncate; the outline is drawn
+    // inside because the cell clips anything outside it.
     const title = (
-      <span className={`block max-w-full truncate text-left text-sm font-semibold text-foreground underline-offset-2 group-hover:text-primary group-hover:underline ${FULL_JOB_TITLE_WRAP}`}>
-        {application.jobTitle}
-      </span>
+      <button
+        aria-label={`Open details for ${application.jobTitle}`}
+        className="block w-full min-w-0 max-w-full text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+        data-application-id={application.id}
+        onClick={() => onOpenApplication(application.id)}
+        type="button"
+      >
+        <span className={`block max-w-full truncate text-left text-sm font-semibold text-foreground underline-offset-2 group-hover:text-primary group-hover:underline ${FULL_JOB_TITLE_WRAP}`}>
+          {application.jobTitle}
+        </span>
+      </button>
     );
 
     return showArchivedBadge ? (
@@ -1204,19 +1207,9 @@ function ApplicationCard({
   visibleColumnIds: ApplicationColumnId[];
   workingResumeId: string | null;
 }) {
+  // Like the table row: click anywhere, or use the job title button.
   function openFromCardClick(event: ReactMouseEvent<HTMLElement>) {
     if (!shouldIgnoreEntryOpen(event.target, event.currentTarget)) {
-      event.currentTarget.blur();
-      onOpenApplication(application.id);
-    }
-  }
-
-  function openFromCardKeyDown(event: ReactKeyboardEvent<HTMLElement>) {
-    if (
-      (event.key === "Enter" || event.key === " ") &&
-      !shouldIgnoreEntryOpen(event.target, event.currentTarget)
-    ) {
-      event.preventDefault();
       onOpenApplication(application.id);
     }
   }
@@ -1230,19 +1223,20 @@ function ApplicationCard({
 
   return (
     <article
-      aria-label={`Open details for ${application.jobTitle}`}
-      data-application-id={application.id}
-      className="application-card cursor-pointer rounded-lg border border-border bg-surface px-4 py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+      className="application-card cursor-pointer rounded-lg border border-border bg-surface px-4 py-4"
       onClick={openFromCardClick}
-      onKeyDown={openFromCardKeyDown}
-      role="button"
-      tabIndex={0}
     >
       <div className="flex min-w-0 items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="block max-w-full text-left text-sm font-semibold leading-5 text-foreground">
+          <button
+            aria-label={`Open details for ${application.jobTitle}`}
+            className="block w-full min-w-0 max-w-full rounded-sm text-left text-sm font-semibold leading-5 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            data-application-id={application.id}
+            onClick={() => onOpenApplication(application.id)}
+            type="button"
+          >
             {application.jobTitle}
-          </p>
+          </button>
           {showArchivedBadge ? (
             <div className="mt-1">
               <ArchivedBadge />
@@ -1287,6 +1281,7 @@ function ApplicationCard({
                 enableDeleteActiveApplications={enableDeleteActiveApplications}
                 onArchiveApplication={onArchiveApplication}
                 onDeleteApplication={onDeleteApplication}
+                onOpenApplication={onOpenApplication}
                 onOpenContacts={onOpenContacts}
                 onPreviewResume={onPreviewResume}
                 onRestoreApplication={onRestoreApplication}
