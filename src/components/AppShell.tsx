@@ -314,6 +314,12 @@ export function AppShell({
       className="min-h-dvh bg-background pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] text-foreground"
       style={{ "--app-header-height": `${headerHeight}px` } as CSSProperties}
     >
+      <a
+        className="sr-only rounded-lg bg-primary text-sm font-semibold text-primary-foreground shadow-sm focus:not-sr-only focus:fixed focus:px-4 focus:py-2 focus:left-[calc(1rem+env(safe-area-inset-left))] focus:top-[calc(1rem+env(safe-area-inset-top))] focus:z-50"
+        href="#main-content"
+      >
+        Skip to main content
+      </a>
       <button
         aria-pressed={!isNavigationHidden}
         aria-label={toggleLabel}
@@ -442,7 +448,8 @@ export function AppShell({
           </div>
         ) : null}
 
-        <main className={`min-w-0 flex-1 ${isApplicationsView ? "xl:flex xl:min-h-0 xl:flex-col" : ""}`}>
+        {/* tabIndex lets the skip link move focus here, so the next Tab enters the page. */}
+        <main id="main-content" tabIndex={-1} className={`min-w-0 flex-1 outline-none ${isApplicationsView ? "xl:flex xl:min-h-0 xl:flex-col" : ""}`}>
           <header
             className={`sticky top-0 z-20 shrink-0 border-b border-border bg-background/95 px-4 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] backdrop-blur md:py-4 lg:px-6 xl:px-8 ${isApplicationsView ? "short:py-2.5" : ""}`}
             ref={headerRef}
