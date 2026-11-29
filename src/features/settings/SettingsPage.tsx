@@ -860,7 +860,10 @@ function SettingsNav({
               onSelect(section.id);
               document
                 .getElementById(`settings-${section.id}`)
-                ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                ?.scrollIntoView({
+                  behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+                  block: "start",
+                });
             }}
           >
             <Icon
