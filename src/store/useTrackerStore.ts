@@ -21,6 +21,7 @@ import type {
   InterviewInput,
   InterviewUpdate,
   ResumeMetadata,
+  StoredDocumentMetadata,
 } from "../types/application";
 import type { NotificationState, UserSettings } from "../types/settings";
 import type { TablePreferences } from "../types/tablePreferences";
@@ -1578,59 +1579,34 @@ export function useTrackerStore(): TrackerStore {
         throw error;
       }
     }
-    const resumeFileBackups = await Promise.all(
-      snapshot.resumes.map(async (resume) => {
-        if (resume.fileSize === 0) return null;
-        const file = await readFile(resume.storageKey);
+    // Resumes and cover letters are backed up the same way (#381).
+    async function backupFiles(documents: readonly StoredDocumentMetadata[]) {
+      const backups = await Promise.all(
+        documents.map(async (document) => {
+          if (document.fileSize === 0) return null;
+          const file = await readFile(document.storageKey);
 
-        if (!file) {
-          if (recovery || resume.fileSize <= 0) {
-            return null;
+          if (!file) {
+            if (recovery || document.fileSize <= 0) {
+              return null;
+            }
+
+            throw new Error(
+              `The stored file for "${document.displayName}" is missing.`,
+            );
           }
 
-          throw new Error(
-            `The stored file for "${resume.displayName}" is missing.`,
-          );
-        }
-
-        return {
-          dataBase64: await blobToBase64(file),
-          mimeType: file.type || resume.mimeType,
-          storageKey: resume.storageKey,
-        };
-      }),
-    );
-    const resumeFiles = resumeFileBackups.filter(
-      (resumeFile) => resumeFile !== null,
-    );
-
-    const coverLetterFileBackups = await Promise.all(
-      snapshot.coverLetters.map(async (coverLetter) => {
-        if (coverLetter.fileSize === 0) return null;
-        const file = await readFile(
-          coverLetter.storageKey,
-        );
-
-        if (!file) {
-          if (recovery || coverLetter.fileSize <= 0) {
-            return null;
-          }
-
-          throw new Error(
-            `The stored file for "${coverLetter.displayName}" is missing.`,
-          );
-        }
-
-        return {
-          dataBase64: await blobToBase64(file),
-          mimeType: file.type || coverLetter.mimeType,
-          storageKey: coverLetter.storageKey,
-        };
-      }),
-    );
-    const coverLetterFiles = coverLetterFileBackups.filter(
-      (coverLetterFile) => coverLetterFile !== null,
-    );
+          return {
+            dataBase64: await blobToBase64(file),
+            mimeType: file.type || document.mimeType,
+            storageKey: document.storageKey,
+          };
+        }),
+      );
+      return backups.filter((backup) => backup !== null);
+    }
+    const resumeFiles = await backupFiles(snapshot.resumes);
+    const coverLetterFiles = await backupFiles(snapshot.coverLetters);
 
     assertAccountActive();
     const serialize = recovery ? createBackupFile : createFullBackupFile;
