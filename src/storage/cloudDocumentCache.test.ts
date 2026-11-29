@@ -32,7 +32,6 @@ describe("cloud documents with a degraded browser cache", () => {
     expect(await (await adapter.getResumeFile(document.storageKey))!.text()).toBe("cloud bytes");
     expect(download).toHaveBeenCalledTimes(1);
     expect(adapter.getCacheWarning()).not.toBeNull();
-    expect(await adapter.listResumeFiles()).toHaveLength(1);
   });
 
   it("repairs stale cached bytes without replaying an acknowledged file upload", async () => {

@@ -257,7 +257,9 @@ function documentBlob(file: Blob, storageKey: string, snapshot: StorageSnapshot)
   return document ? file.slice(0, file.size, document.mimeType) : file;
 }
 
-export interface CloudStorageAdapter extends StorageAdapter {
+// The cloud adapter never lists every stored file; backups read each one
+// with getResumeFile so a failed download is reported, not skipped (#380).
+export interface CloudStorageAdapter extends Omit<StorageAdapter, "listResumeFiles"> {
   // Preserve the state the caller read before async refresh can advance it.
   saveSettings(settings: UserSettings, expected?: UserSettings): Promise<void>;
   saveNotificationState(state: NotificationState, expected?: NotificationState): Promise<void>;
@@ -877,26 +879,6 @@ export function createCloudStorageAdapter({
     await commitMutation({ deleteResumeIds: [id] });
   }
 
-  async function listResumeFiles() {
-    const resumes = await listResumeMetadata();
-    const files = await Promise.all(
-      resumes.map(async (resume) => {
-        try {
-          return {
-            file: await getResumeFile(resume.storageKey),
-            storageKey: resume.storageKey,
-          };
-        } catch {
-          if (accountIdentityChanged) {
-            throw new Error("Signed-in account changed. Reload the tracker.");
-          }
-          return null;
-        }
-      }),
-    );
-    return files.filter((file): file is ResumeBlobRecord => file !== null);
-  }
-
   async function saveResumeFile(storageKey: string, file: Blob) {
     await queueMutation(async () => {
       const current = await ensureInitialized();
@@ -1137,7 +1119,6 @@ export function createCloudStorageAdapter({
     createResumeMetadata: guarded(createResumeMetadata),
     updateResumeMetadata: guarded(updateResumeMetadata),
     deleteResumeMetadata: guarded(deleteResumeMetadata),
-    listResumeFiles: guarded(listResumeFiles),
     saveResumeFile: guarded(saveResumeFile),
     getResumeFile: guarded(getResumeFile),
     deleteResumeFile: guarded(deleteResumeFile),
