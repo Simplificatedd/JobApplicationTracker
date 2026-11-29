@@ -507,7 +507,9 @@ export function SettingsPage({
                   description={
                     column.canHide
                       ? ""
-                      : "Always shown so table actions remain reachable."
+                      : column.id === "actions"
+                        ? "Always shown so table actions remain reachable."
+                        : "Always shown."
                   }
                   disabled={!column.canHide}
                   key={column.id}

@@ -262,6 +262,12 @@ describe("plain Settings descriptions (#338)", () => {
     expect(markup).not.toMatch(/\b(D1|R2)\b/);
     expect(markup).toContain("Your data and files are stored in your Cloudflare account.");
   });
+
+  it("gives the table-actions reason only to the Actions column", () => {
+    const markup = renderPage();
+    expect(countMatches(markup, "Always shown.")).toBe(2);
+    expect(countMatches(markup, "Always shown so table actions remain reachable.")).toBe(1);
+  });
 });
 
 describe("export file names (#358)", () => {
