@@ -325,7 +325,9 @@ export function AppShell({
         aria-label={toggleLabel}
         // Clear of the notch in landscape on notched phones (viewport-fit=cover);
         // the insets are 0 elsewhere, so this stays at 1rem on desktop.
-        className={`icon-button fixed left-[calc(1rem+env(safe-area-inset-left))] top-[calc(1rem+env(safe-area-inset-top))] z-30 bg-surface shadow-sm max-md:hidden ${
+        // Below xl a shown navigation row scrolls the toggle away with it, so the
+        // page heading can line up with the content (#327).
+        className={`icon-button ${isNavigationHidden ? "fixed" : "absolute xl:fixed"} left-[calc(1rem+env(safe-area-inset-left))] top-[calc(1rem+env(safe-area-inset-top))] z-30 bg-surface shadow-sm max-md:hidden ${
           // Centre it over the compact rail's icons.
           isCompact ? "xl:left-3" : ""
         }`}
@@ -456,7 +458,7 @@ export function AppShell({
           >
             <div className="flex items-center justify-between gap-3">
               <div
-                className={`flex min-w-0 items-center gap-3 md:pl-12 ${headerTitlePadding}`}
+                className={`flex min-w-0 items-center gap-3 ${isNavigationHidden ? "md:pl-12" : ""} ${headerTitlePadding}`}
               >
                 <div className="min-w-0">
                   <h1 className="truncate text-xl font-semibold text-foreground sm:text-2xl">
