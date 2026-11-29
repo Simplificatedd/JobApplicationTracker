@@ -46,6 +46,7 @@ beforeEach(() => {
   host.cursor = 0; host.slots = []; host.effects = []; host.cleanups = [];
   storage.clear(); listeners.clear(); desktop = true;
   vi.stubGlobal("window", {
+    scrollTo: vi.fn(),
     localStorage: { getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => storage.set(key, value) },
     // Only the 1280px query follows `desktop`, so other breakpoint hooks see a non-phone layout.
     matchMedia: (query: string) => ({ get matches() { return query === "(min-width: 1280px)" && desktop; }, addEventListener: (_: string, fn: () => void) => { if (query === "(min-width: 1280px)") onMediaChange = fn; }, removeEventListener() {} }),
@@ -300,9 +301,19 @@ describe("page heading and navigation toggle (#327)", () => {
 
     call(byLabel(shell(), "Hide side navigation")!.props.onClick);
     expect(at1024()).toMatchObject({ toggle: "fixed", padding: 48 });
+    expect(window.scrollTo).not.toHaveBeenCalled();
 
+    // Showing while scrolled down would leave the focused toggle off screen.
     call(byLabel(shell(), "Show side navigation")!.props.onClick);
     expect(at1024()).toMatchObject({ toggle: "absolute", padding: 0 });
+    expect(window.scrollTo).toHaveBeenCalledWith({ top: 0 });
+  });
+
+  it("does not scroll when showing the sidebar at 1280px and up, where the toggle stays pinned", () => {
+    storage.set(SIDEBAR_STATE_STORAGE_KEY, "hidden");
+    const shell = () => render(() => AppShell(props()));
+    call(byLabel(shell(), "Show side navigation")!.props.onClick);
+    expect(window.scrollTo).not.toHaveBeenCalled();
   });
 
   it("checks positions with the largest matching breakpoint", () => {

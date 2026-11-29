@@ -275,6 +275,9 @@ export function AppShell({
     if (isSidebar) {
       changeSidebarState(isNavigationHidden ? lastVisibleState : "hidden");
     } else {
+      // The shown row and its toggle sit at the top of the page, so bring them
+      // into view instead of leaving the focused toggle off screen.
+      if (isRowNavigationHidden) window.scrollTo({ top: 0 });
       setIsRowNavigationHidden((current) => !current);
     }
   }
