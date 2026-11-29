@@ -225,8 +225,8 @@ export function SettingsPage({
           <div className="flex items-start gap-3 py-4 text-xs leading-5 text-muted max-md:text-[13px]">
             <Cloud aria-hidden="true" className="mt-0.5 shrink-0 text-info" size={16} />
             <p>
-              D1 stores your tracker data and R2 stores resume and cover letter
-              files. This browser keeps a local cache for faster loading.
+              Your data and files are stored in your Cloudflare account. This
+              browser keeps a local cache for faster loading.
             </p>
           </div>
         </SettingsSection>

@@ -256,6 +256,14 @@ describe("parseDayField (#345)", () => {
   });
 });
 
+describe("plain Settings descriptions (#338)", () => {
+  it("names no storage services", () => {
+    const markup = renderPage();
+    expect(markup).not.toMatch(/\b(D1|R2)\b/);
+    expect(markup).toContain("Your data and files are stored in your Cloudflare account.");
+  });
+});
+
 describe("export file names (#358)", () => {
   it("use the local date, not the UTC date", () => {
     const source = readFileSync(new URL("./SettingsPage.tsx", import.meta.url), "utf8");
