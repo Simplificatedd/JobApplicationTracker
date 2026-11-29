@@ -254,6 +254,26 @@ describe("parseDayField (#345)", () => {
   it("caps both day inputs at 365", () => {
     expect(countMatches(renderPage(), 'max="365"')).toBe(2);
   });
+
+  it("asks for whole days without mentioning decimals (#338)", () => {
+    const markup = renderPage();
+    expect(countMatches(markup, 'inputMode="numeric"')).toBe(2);
+    expect(markup).not.toContain("Decimals");
+  });
+});
+
+describe("plain Settings descriptions (#338)", () => {
+  it("names no storage services", () => {
+    const markup = renderPage();
+    expect(markup).not.toMatch(/\b(D1|R2)\b/);
+    expect(markup).toContain("Your data and files are stored in your Cloudflare account.");
+  });
+
+  it("gives the table-actions reason only to the Actions column", () => {
+    const markup = renderPage();
+    expect(countMatches(markup, "Always shown.")).toBe(2);
+    expect(countMatches(markup, "Always shown so table actions remain reachable.")).toBe(1);
+  });
 });
 
 describe("export file names (#358)", () => {

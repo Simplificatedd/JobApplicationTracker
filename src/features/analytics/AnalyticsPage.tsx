@@ -183,7 +183,7 @@ export function AnalyticsPage({
                   Beta
                 </span>
                 <p className="text-sm text-muted">
-                  Local snapshots from your tracker data.
+                  Charts from your tracker data.
                 </p>
               </div>
             </div>

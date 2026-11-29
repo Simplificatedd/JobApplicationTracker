@@ -225,8 +225,8 @@ export function SettingsPage({
           <div className="flex items-start gap-3 py-4 text-xs leading-5 text-muted max-md:text-[13px]">
             <Cloud aria-hidden="true" className="mt-0.5 shrink-0 text-info" size={16} />
             <p>
-              D1 stores your tracker data and R2 stores resume and cover letter
-              files. This browser keeps a local cache for faster loading.
+              Your data and files are stored in your Cloudflare account. This
+              browser keeps a local cache for faster loading.
             </p>
           </div>
         </SettingsSection>
@@ -387,7 +387,7 @@ export function SettingsPage({
             }
           />
           <NumberField
-            description="Whole days before a newly added application should prompt you to follow up. Decimals round down; 1 to 365."
+            description="Whole days before a newly added application should prompt you to follow up. 1 to 365."
             label="Follow-up prompt after:"
             min={1}
             onChange={(value) =>
@@ -507,7 +507,9 @@ export function SettingsPage({
                   description={
                     column.canHide
                       ? ""
-                      : "Always shown so table actions remain reachable."
+                      : column.id === "actions"
+                        ? "Always shown so table actions remain reachable."
+                        : "Always shown."
                   }
                   disabled={!column.canHide}
                   key={column.id}
@@ -552,7 +554,7 @@ export function SettingsPage({
             }
           />
           <NumberField
-            description="Whole days ahead that count as due soon. Decimals round down; 1 to 365."
+            description="Whole days ahead that count as due soon. 1 to 365."
             label="Due soon means within:"
             min={1}
             onChange={(value) => onUpdateSettings({ dueSoonDays: value })}
@@ -860,7 +862,10 @@ function SettingsNav({
               onSelect(section.id);
               document
                 .getElementById(`settings-${section.id}`)
-                ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                ?.scrollIntoView({
+                  behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+                  block: "start",
+                });
             }}
           >
             <Icon
@@ -1129,6 +1134,7 @@ function NumberField({
           onKeyDown={(event) => {
             if (event.key === "Enter") event.currentTarget.blur();
           }}
+          inputMode="numeric"
           step={1}
           type="number"
           value={text}
