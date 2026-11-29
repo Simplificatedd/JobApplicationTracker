@@ -127,7 +127,7 @@ describe("Analytics heading (#266)", () => {
 
     expect(markup).not.toMatch(/<h[1-6][^>]*>Analytics<\/h[1-6]>/);
     expect(markup).toContain(">Beta</span>");
-    expect(markup).toContain("Local snapshots from your tracker data.");
+    expect(markup).toContain("Charts from your tracker data.");
   });
 
   it("puts chart titles directly under the page h1, with no skipped level", () => {
