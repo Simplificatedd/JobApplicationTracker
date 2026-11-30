@@ -19,6 +19,7 @@ vi.mock("react", () => ({
     host.effects.push(() => { host.cleanups[i]?.(); host.cleanups[i] = effect() ?? (() => {}); });
   },
   useId() { return "test-id"; },
+  createContext(value: unknown) { return { Provider: "context-provider", value }; },
   Fragment: "react-fragment",
   useRef(initial: unknown) {
     const i = host.cursor++;
@@ -34,6 +35,8 @@ import { findVisibleNotificationsBell, NotificationBell } from "../../components
 import { AppShell } from "../../components/AppShell";
 import { ApplicationsToolbar } from "./ApplicationsToolbar";
 import { useVisibleViewportStyle } from "../../hooks/useVisibleViewport";
+import { SettingsPage } from "../settings/SettingsPage";
+import { DEFAULT_USER_SETTINGS } from "../../lib/domain";
 import type { ReminderNotification } from "../../lib/reminders";
 import type { Assessment } from "../../types/application";
 import type { AssessmentActions } from "../../lib/assessments";
@@ -383,6 +386,18 @@ function openBell(props: ComponentProps<typeof NotificationBell>, phone: boolean
   call(elements(tree).find(e => e.props.title === "Notifications")!.props.onClick);
   return render(() => NotificationBell(props));
 }
+it("keeps the bell open while a dialog it opened is clicked, and closes on other outside clicks", () => {
+  const props = bellProps(); openBell(props, false);
+  const panel = host.slots[1] as { current: unknown };
+  const phonePanelDialog = { contains: () => false };
+  panel.current = { contains: (node: unknown) => node === "inside" };
+  vi.stubGlobal("Element", class { closest() { return phonePanelDialog; } });
+  const inDateDialog = new (globalThis as unknown as { Element: new () => object }).Element();
+  listeners.get("pointerdown")!({ target: inDateDialog });
+  expect(elements(render(() => NotificationBell(props))).some(e => e.props.role === "dialog")).toBe(true);
+  listeners.get("pointerdown")!({ target: "outside" });
+  expect(elements(render(() => NotificationBell(props))).some(e => e.props.role === "dialog")).toBe(false);
+});
 it("opens a full-screen notifications panel on phones and marks reminders opened", () => {
   const props = bellProps(); const tree = openBell(props, true);
   const panel = named(tree, "NativeModal");
@@ -869,4 +884,22 @@ describe("Add contact in the detail panel (#287)", () => {
     expect(button(details(archived), "Add contact")).toBeUndefined();
     expect(button(details(detailProps()), "Add contact")).toBeUndefined();
   });
+});
+
+it("replaces cloud data from a backup only after the restore is confirmed", async () => {
+  const counts = { applications: 2, contacts: 0, activities: 0, interviews: 0, assessments: 0, resumes: 0, resumeFiles: 0, coverLetters: 0, coverLetterFiles: 0 };
+  const props = {
+    cloudAccountEmail: "user@example.com", onExportApplicationsCsv: vi.fn(), onExportFullBackup: vi.fn(), onExportRecoveryBackup: vi.fn(),
+    onImportFullBackup: vi.fn().mockResolvedValue(undefined), onPreviewBackupImport: vi.fn().mockResolvedValue({ current: counts, incoming: counts }),
+    onResetSettings: vi.fn(), onUpdateSettings: vi.fn(), settings: DEFAULT_USER_SETTINGS, trackerDataBytes: 0,
+  } as ComponentProps<typeof SettingsPage>;
+  // Skip effects: the section tracker reads window scroll, which this host has none of.
+  const view = () => { host.cursor = 0; const tree = SettingsPage(props); host.effects.length = 0; return tree; };
+  const fileInput = elements(view()).find(e => e.type === "input" && e.props.type === "file")!;
+  await call(fileInput.props.onChange, { target: { files: [new File(["{}"], "backup.json")] } });
+
+  call(button(view(), "Replace cloud data").props.onClick); await answerConfirm(false);
+  expect(props.onImportFullBackup).not.toHaveBeenCalled();
+  call(button(view(), "Replace cloud data").props.onClick); await answerConfirm(true);
+  expect(props.onImportFullBackup).toHaveBeenCalledTimes(1);
 });

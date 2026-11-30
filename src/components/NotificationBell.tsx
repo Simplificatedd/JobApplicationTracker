@@ -114,7 +114,12 @@ export function NotificationBell({
     }
 
     function closeOnOutsidePointer(event: PointerEvent) {
-      if (!panelRef.current?.contains(event.target as Node)) {
+      const target = event.target as Node;
+      // A dialog opened from the panel (such as a date picker) is not outside
+      // it. The phone panel is itself a dialog, so skip only other dialogs.
+      const dialog = target instanceof Element ? target.closest("dialog[open]") : null;
+      const inOtherDialog = Boolean(dialog && panelRef.current && !dialog.contains(panelRef.current));
+      if (!panelRef.current?.contains(target) && !inOtherDialog) {
         setIsOpen(false);
       }
     }
