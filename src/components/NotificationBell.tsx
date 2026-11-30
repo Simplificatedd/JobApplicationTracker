@@ -14,8 +14,6 @@ import { keepFocusAfterRemoval } from "../lib/keepFocusAfterRemoval";
 import { dateTimeEditValue, isValidDateTime, toDateTimeLocal } from "../lib/dateTime";
 import {
   createHandledFollowUpUpdate,
-  normalizeFollowUpDateInput,
-  validateFollowUpSchedule,
 } from "../lib/followUps";
 import {
   severityLabel,
@@ -24,6 +22,7 @@ import {
 } from "../lib/reminders";
 import type { ApplicationUpdate } from "../store/useTrackerStore";
 import type { AssessmentUpdate, InterviewUpdate } from "../types/application";
+import { askDate, askFollowUpDate } from "./AppDialogs";
 import { firstVisible, NativeModal } from "./NativeModal";
 
 interface NotificationBellProps {
@@ -512,39 +511,27 @@ function SmallActionButton({
   );
 }
 
-export function changeDate(
+// Asks for a date and time; resolves to the edited value, or null when cancelled.
+async function askDateTime(title: string, dueAt: string | undefined) {
+  const value = await askDate({
+    label: "Date and time",
+    title,
+    type: "datetime-local",
+    validate: (input) => (isValidDateTime(input.trim()) ? undefined : "Enter a valid date and time."),
+    value: toDateTimeLocal(dueAt),
+  });
+  return value === null ? null : dateTimeEditValue(value, dueAt);
+}
+
+export async function changeDate(
   notification: ReminderNotification,
   onUpdateApplication: (id: string, input: ApplicationUpdate) => void,
   onUpdateInterview: (id: string, input: InterviewUpdate) => void,
   mode: "follow_up" | "interview" | "deadline" | "offer_deadline",
 ) {
-  const isFollowUp = mode === "follow_up";
-  const nextValue = window.prompt(
-    isFollowUp
-      ? notification.application.followUpNeeded
-        ? "Set the compulsory follow-up date (YYYY-MM-DD)"
-        : "Set the optional follow-up date (YYYY-MM-DD), or leave blank for No Follow-Up"
-      : "Set date/time (YYYY-MM-DDTHH:mm)",
-    isFollowUp
-      ? (notification.application.followUpDate ?? "")
-      : toDateTimeLocal(notification.dueAt),
-  );
-
-  if (nextValue === null) {
-    return;
-  }
-
   if (mode === "follow_up") {
-    const followUpDate = normalizeFollowUpDateInput(nextValue);
-    const validationError = validateFollowUpSchedule(
-      notification.application.followUpNeeded ? "compulsory" : "optional",
-      nextValue,
-    );
-
-    if (followUpDate === null || validationError) {
-      window.alert(validationError ?? "Use a valid YYYY-MM-DD date.");
-      return;
-    }
+    const followUpDate = await askFollowUpDate(notification.application);
+    if (followUpDate === null) return;
 
     onUpdateApplication(notification.applicationId, {
       followUpDate,
@@ -553,14 +540,11 @@ export function changeDate(
     return;
   }
 
-  const trimmedValue = nextValue.trim();
-
-  if (!isValidDateTime(trimmedValue)) {
-    window.alert("Use YYYY-MM-DDTHH:mm.");
-    return;
-  }
-
-  const editedValue = dateTimeEditValue(trimmedValue, notification.dueAt);
+  const editedValue = await askDateTime(
+    mode === "interview" ? "Set the interview date and time" : "Set the deadline",
+    notification.dueAt,
+  );
+  if (editedValue === null) return;
   if (editedValue === notification.dueAt) return;
 
   if (mode === "offer_deadline") {
@@ -601,24 +585,16 @@ function getNotificationTone(severity: ReminderNotification["severity"]) {
 }
 
 
-export function changeAssessmentDate(
+export async function changeAssessmentDate(
   notification: ReminderNotification,
   onUpdateAssessment: (id: string, input: AssessmentUpdate) => void,
 ) {
   if (!notification.assessmentId) return;
-  const value = window.prompt(
-    notification.type === "assessment_start"
-      ? "Set scheduled assessment start (YYYY-MM-DDTHH:mm)"
-      : "Set assessment deadline (YYYY-MM-DDTHH:mm)",
-    toDateTimeLocal(notification.dueAt),
+  const edited = await askDateTime(
+    notification.type === "assessment_start" ? "Set the assessment start" : "Set the assessment deadline",
+    notification.dueAt,
   );
-  if (value === null) return;
-  if (!isValidDateTime(value.trim())) {
-    window.alert("Enter a valid date and time.");
-    return;
-  }
-  const edited = dateTimeEditValue(value, notification.dueAt);
-  if (edited === notification.dueAt) return;
+  if (edited === null || edited === notification.dueAt) return;
   onUpdateAssessment(notification.assessmentId, notification.type === "assessment_start"
     ? { scheduledStart: edited } : { deadline: edited });
 }

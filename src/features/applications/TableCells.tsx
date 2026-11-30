@@ -13,6 +13,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { askFollowUpDate } from "../../components/AppDialogs";
 import { createPortal } from "react-dom";
 import {
   type ReactNode,
@@ -33,7 +34,6 @@ import { toDateTimeLocal } from "../../lib/dateTime";
 import {
   createFollowUpScheduleUpdate,
   createHandledFollowUpUpdate,
-  normalizeFollowUpDateInput,
   normalizeFollowUpPromptDays,
   validateFollowUpAutoReset,
   validateFollowUpSchedule,
@@ -702,30 +702,11 @@ export function RowActionsMenu({
     }
   }
 
-  function changeFollowUpDate() {
-    const nextDate = window.prompt(
-      application.followUpNeeded
-        ? "Set the compulsory follow-up date (YYYY-MM-DD)"
-        : "Set the optional follow-up date (YYYY-MM-DD), or leave blank for No Follow-Up",
-      application.followUpDate ?? "",
-    );
-
-    if (nextDate === null) {
-      return;
-    }
-
-    const followUpDate = normalizeFollowUpDateInput(nextDate);
-    const validationError = validateFollowUpSchedule(
-      application.followUpNeeded ? "compulsory" : "optional",
-      nextDate,
-    );
-
-    if (followUpDate === null || validationError) {
-      window.alert(validationError ?? "Use a valid YYYY-MM-DD date.");
-      return;
-    }
-
+  async function changeFollowUpDate() {
     setIsOpen(false);
+    const followUpDate = await askFollowUpDate(application);
+    if (followUpDate === null) return;
+
     onUpdateApplication(application.id, {
       followUpDate,
       followUpNeeded: application.followUpNeeded,
