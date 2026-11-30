@@ -9,7 +9,6 @@ import { UnsavedChangesDialog } from "./UnsavedChangesDialog";
 
 interface ConfirmOptions {
   body: string;
-  cancelLabel?: string;
   confirmLabel: string;
   confirmTone?: "danger" | "primary";
   title: string;
@@ -83,7 +82,7 @@ export function AppDialogs() {
     return (
       <UnsavedChangesDialog
         body={request.body}
-        cancelLabel={request.cancelLabel ?? "Cancel"}
+        cancelLabel="Cancel"
         confirmLabel={request.confirmLabel}
         confirmTone={request.confirmTone}
         onCancel={() => answer(false)}
