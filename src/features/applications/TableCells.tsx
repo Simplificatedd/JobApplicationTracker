@@ -697,6 +697,8 @@ export function RowActionsMenu({
 
   async function confirmDelete() {
     setIsOpen(false);
+    // The dialog returns focus to the element focused when it opened.
+    triggerRef.current?.focus();
     if (await confirmApplicationDelete(application)) {
       onDeleteApplication(application.id);
     }
@@ -704,6 +706,7 @@ export function RowActionsMenu({
 
   async function changeFollowUpDate() {
     setIsOpen(false);
+    triggerRef.current?.focus();
     const followUpDate = await askFollowUpDate(application);
     if (followUpDate === null) return;
 
