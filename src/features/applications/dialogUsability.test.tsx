@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
-import { getOpenDialog } from "../../components/AppDialogs";
+import { AppDialogs, askFollowUpDate, getOpenDialog } from "../../components/AppDialogs";
 import type { ComponentProps } from "react";
 import { application, interview } from "../../test/assessmentFixtures";
 
@@ -19,6 +19,7 @@ vi.mock("react", () => ({
     host.effects.push(() => { host.cleanups[i]?.(); host.cleanups[i] = effect() ?? (() => {}); });
   },
   useId() { return "test-id"; },
+  useSyncExternalStore(_subscribe: unknown, getSnapshot: () => unknown) { return getSnapshot(); },
   createContext(value: unknown) { return { Provider: "context-provider", value }; },
   Fragment: "react-fragment",
   useRef(initial: unknown) {
@@ -397,6 +398,19 @@ it("keeps the bell open while a dialog it opened is clicked, and closes on other
   expect(elements(render(() => NotificationBell(props))).some(e => e.props.role === "dialog")).toBe(true);
   listeners.get("pointerdown")!({ target: "outside" });
   expect(elements(render(() => NotificationBell(props))).some(e => e.props.role === "dialog")).toBe(false);
+});
+it("keeps the date dialog open and returns nothing when Save is pressed with an invalid date", async () => {
+  let settled = false;
+  void askFollowUpDate({ followUpNeeded: true }).then(() => { settled = true; });
+  const request = getOpenDialog();
+  const dateDialog = render(() => AppDialogs()) as unknown as Element;
+  const submit = () => call(elements(render(() => call(dateDialog.type, dateDialog.props))).find(e => e.type === "form")!.props.onSubmit, { preventDefault() {} });
+  submit();
+  await Promise.resolve();
+  const tree = render(() => call(dateDialog.type, dateDialog.props));
+  expect(text(tree)).toContain("A follow-up date is required");
+  expect(getOpenDialog()).toBe(request);
+  expect(settled).toBe(false);
 });
 it("opens a full-screen notifications panel on phones and marks reminders opened", () => {
   const props = bellProps(); const tree = openBell(props, true);
