@@ -390,9 +390,9 @@ function openBell(props: ComponentProps<typeof NotificationBell>, phone: boolean
 it("keeps the bell open while a dialog it opened is clicked, and closes on other outside clicks", () => {
   const props = bellProps(); openBell(props, false);
   const panel = host.slots[1] as { current: unknown };
-  const phonePanelDialog = { contains: () => false };
+  const dateDialog = {};
   panel.current = { contains: (node: unknown) => node === "inside" };
-  vi.stubGlobal("Element", class { closest() { return phonePanelDialog; } });
+  vi.stubGlobal("Element", class { closest() { return dateDialog; } });
   const inDateDialog = new (globalThis as unknown as { Element: new () => object }).Element();
   listeners.get("pointerdown")!({ target: inDateDialog });
   expect(elements(render(() => NotificationBell(props))).some(e => e.props.role === "dialog")).toBe(true);
