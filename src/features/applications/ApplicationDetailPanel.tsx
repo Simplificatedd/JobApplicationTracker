@@ -36,11 +36,11 @@ import {
 import { getSafeHttpUrl, normalizeApplicationUrl } from "../../lib/urls";
 import {
   createHandledFollowUpUpdate,
-  normalizeFollowUpDateInput,
   normalizeFollowUpPromptDays,
   validateFollowUpAutoReset,
   validateFollowUpSchedule,
 } from "../../lib/followUps";
+import { askFollowUpDate } from "../../components/AppDialogs";
 import { LinkifiedText } from "../../components/LinkifiedText";
 import { UnsavedChangesDialog } from "../../components/UnsavedChangesDialog";
 import {
@@ -513,9 +513,9 @@ export function ApplicationDetailPanel({
                         <button
                           disabled={isActionPending}
                           className="mt-1 flex w-full items-center gap-2 rounded-md bg-red-600 px-3 py-2 text-left text-sm font-semibold text-white hover:bg-red-700 touch:py-3"
-                          onClick={() => {
+                          onClick={async () => {
                             closeActionsMenu();
-                            if (confirmApplicationDelete(application)) {
+                            if (await confirmApplicationDelete(application)) {
                               void runHeaderAction(onDelete);
                             }
                           }}
@@ -722,29 +722,9 @@ function ReadOnlyDetails({
   workingCoverLetterId: string | null;
 } & AssessmentSectionProps) {
   const safeApplicationUrl = getSafeHttpUrl(application.applicationUrl);
-  function changeFollowUpDate() {
-    const nextDate = window.prompt(
-      application.followUpNeeded
-        ? "Set the compulsory follow-up date (YYYY-MM-DD)"
-        : "Set the optional follow-up date (YYYY-MM-DD), or leave blank for No Follow-Up",
-      application.followUpDate ?? "",
-    );
-
-    if (nextDate === null) {
-      return;
-    }
-
-    const followUpDate = normalizeFollowUpDateInput(nextDate);
-
-    const validationError = validateFollowUpSchedule(
-      application.followUpNeeded ? "compulsory" : "optional",
-      nextDate,
-    );
-
-    if (followUpDate === null || validationError) {
-      window.alert(validationError ?? "Use a valid YYYY-MM-DD date.");
-      return;
-    }
+  async function changeFollowUpDate() {
+    const followUpDate = await askFollowUpDate(application);
+    if (followUpDate === null) return;
 
     onUpdate(application.id, {
       followUpDate,

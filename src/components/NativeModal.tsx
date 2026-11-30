@@ -11,9 +11,10 @@ export function firstVisible(selector: string) {
 // Open modals, newest last. Only the top one answers an Escape that reaches <body>.
 const openModals: HTMLDialogElement[] = [];
 
-export function NativeModal({ children, className, fallbackFocus, labelledBy, onRequestClose, role }: {
+export function NativeModal({ children, className, describedBy, fallbackFocus, labelledBy, onRequestClose, role }: {
   children: ReactNode;
   className: string;
+  describedBy?: string;
   // Where focus goes on close when the opener is no longer rendered, for
   // example after a layout change hid it or an update removed it.
   fallbackFocus?: () => HTMLElement | null | undefined;
@@ -72,6 +73,7 @@ export function NativeModal({ children, className, fallbackFocus, labelledBy, on
   return (
     <dialog
       ref={ref}
+      aria-describedby={describedBy}
       aria-labelledby={labelledBy}
       role={role}
       className={`native-modal m-0 h-dvh max-h-none w-full max-w-none border-0 text-foreground ${className}`}

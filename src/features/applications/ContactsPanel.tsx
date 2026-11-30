@@ -1,3 +1,4 @@
+import { confirmAction } from "../../components/AppDialogs";
 import { Check, Pencil, Plus, Trash2, X } from "lucide-react";
 import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { UnsavedChangesDialog } from "../../components/UnsavedChangesDialog";
@@ -350,8 +351,12 @@ function ContactCard({
     cancel();
   }
 
-  function remove() {
-    if (window.confirm(`Delete contact "${contact.name}"?`)) {
+  async function remove() {
+    if (await confirmAction({
+      body: `Delete contact "${contact.name}"?`,
+      confirmLabel: "Delete",
+      title: "Delete contact?",
+    })) {
       onDeleteContact(contact.id);
     }
   }

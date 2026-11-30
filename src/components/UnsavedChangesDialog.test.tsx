@@ -25,3 +25,13 @@ describe("UnsavedChangesDialog for a non-destructive choice", () => {
     expect(buttons[1][1]).not.toContain("bg-red-600");
   });
 });
+
+describe("UnsavedChangesDialog for screen readers", () => {
+  it("describes the dialog with its body text", () => {
+    const markup = renderToStaticMarkup(<UnsavedChangesDialog body="Discard unsaved changes and close details?" onCancel={vi.fn()} onConfirm={vi.fn()} />);
+    const describedBy = markup.match(/aria-describedby="([^"]+)"/)?.[1];
+
+    expect(describedBy).toBeTruthy();
+    expect(markup).toContain(`<p class="mt-1 whitespace-pre-line text-sm leading-6 text-muted" id="${describedBy}">Discard unsaved changes and close details?</p>`);
+  });
+});

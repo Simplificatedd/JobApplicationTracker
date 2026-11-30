@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+import { AppDialogs, askFollowUpDate, getOpenDialog } from "../../components/AppDialogs";
 import type { ComponentProps } from "react";
 import { application, interview } from "../../test/assessmentFixtures";
 
@@ -18,6 +19,8 @@ vi.mock("react", () => ({
     host.effects.push(() => { host.cleanups[i]?.(); host.cleanups[i] = effect() ?? (() => {}); });
   },
   useId() { return "test-id"; },
+  useSyncExternalStore(_subscribe: unknown, getSnapshot: () => unknown) { return getSnapshot(); },
+  createContext(value: unknown) { return { Provider: "context-provider", value }; },
   Fragment: "react-fragment",
   useRef(initial: unknown) {
     const i = host.cursor++;
@@ -33,6 +36,8 @@ import { findVisibleNotificationsBell, NotificationBell } from "../../components
 import { AppShell } from "../../components/AppShell";
 import { ApplicationsToolbar } from "./ApplicationsToolbar";
 import { useVisibleViewportStyle } from "../../hooks/useVisibleViewport";
+import { SettingsPage } from "../settings/SettingsPage";
+import { DEFAULT_USER_SETTINGS } from "../../lib/domain";
 import type { ReminderNotification } from "../../lib/reminders";
 import type { Assessment } from "../../types/application";
 import type { AssessmentActions } from "../../lib/assessments";
@@ -267,20 +272,27 @@ it("archives an active application from the detail actions menu and closes the m
   expect(button(tree, "Restore")).toBeUndefined(); expect(button(tree, "Delete")).toBeUndefined();
   expect(button(render(() => ApplicationDetailPanel(props)), "Archive")).toBeUndefined();
 });
-it("restores and deletes an archived application after confirmation", () => {
+// Answers the in-app confirm opened by the last click.
+async function answerConfirm(confirmed: boolean) {
+  const request = getOpenDialog();
+  if (request?.kind !== "confirm") throw new Error("No confirm dialog open");
+  request.resolve(confirmed);
+  await new Promise(resolve => setTimeout(resolve));
+}
+it("restores and deletes an archived application after confirmation", async () => {
   const props = { ...detailProps(), application: { ...application, archivedAt: "2026-10-01T00:00:00.000Z" } };
   let tree = openActions(props); expect(button(tree, "Archive")).toBeUndefined();
   call(button(tree, "Restore").props.onClick); expect(props.onRestore).toHaveBeenCalledWith(application.id);
-  vi.stubGlobal("window", { confirm: () => false }); tree = openActions(props);
-  call(button(tree, "Delete").props.onClick); expect(props.onDelete).not.toHaveBeenCalled();
-  vi.stubGlobal("window", { confirm: () => true }); tree = openActions(props);
-  call(button(tree, "Delete").props.onClick); expect(props.onDelete).toHaveBeenCalledWith(application.id);
+  tree = openActions(props);
+  call(button(tree, "Delete").props.onClick); await answerConfirm(false); expect(props.onDelete).not.toHaveBeenCalled();
+  tree = openActions(props);
+  call(button(tree, "Delete").props.onClick); await answerConfirm(true); expect(props.onDelete).toHaveBeenCalledWith(application.id);
 });
-it("offers active deletion only when it is enabled in Settings", () => {
+it("offers active deletion only when it is enabled in Settings", async () => {
   expect(button(openActions(detailProps()), "Delete")).toBeUndefined();
   host.slots = [];
   const props = { ...detailProps(), enableDeleteActiveApplications: true };
-  call(button(openActions(props), "Delete").props.onClick);
+  call(button(openActions(props), "Delete").props.onClick); await answerConfirm(true);
   expect(props.onDelete).toHaveBeenCalledWith(application.id);
 });
 const actionsWrapper = (tree: unknown) => elements(tree).find(e => e.type === "div" && typeof e.props.onKeyDown === "function" && e.props.role !== "menu")!;
@@ -375,6 +387,31 @@ function openBell(props: ComponentProps<typeof NotificationBell>, phone: boolean
   call(elements(tree).find(e => e.props.title === "Notifications")!.props.onClick);
   return render(() => NotificationBell(props));
 }
+it("keeps the bell open while a dialog it opened is clicked, and closes on other outside clicks", () => {
+  const props = bellProps(); openBell(props, false);
+  const panel = host.slots[1] as { current: unknown };
+  const dateDialog = {};
+  panel.current = { contains: (node: unknown) => node === "inside" };
+  vi.stubGlobal("Element", class { closest() { return dateDialog; } });
+  const inDateDialog = new (globalThis as unknown as { Element: new () => object }).Element();
+  listeners.get("pointerdown")!({ target: inDateDialog });
+  expect(elements(render(() => NotificationBell(props))).some(e => e.props.role === "dialog")).toBe(true);
+  listeners.get("pointerdown")!({ target: "outside" });
+  expect(elements(render(() => NotificationBell(props))).some(e => e.props.role === "dialog")).toBe(false);
+});
+it("keeps the date dialog open and returns nothing when Save is pressed with an invalid date", async () => {
+  let settled = false;
+  void askFollowUpDate({ followUpNeeded: true }).then(() => { settled = true; });
+  const request = getOpenDialog();
+  const dateDialog = render(() => AppDialogs()) as unknown as Element;
+  const submit = () => call(elements(render(() => call(dateDialog.type, dateDialog.props))).find(e => e.type === "form")!.props.onSubmit, { preventDefault() {} });
+  submit();
+  await Promise.resolve();
+  const tree = render(() => call(dateDialog.type, dateDialog.props));
+  expect(text(tree)).toContain("A follow-up date is required");
+  expect(getOpenDialog()).toBe(request);
+  expect(settled).toBe(false);
+});
 it("opens a full-screen notifications panel on phones and marks reminders opened", () => {
   const props = bellProps(); const tree = openBell(props, true);
   const panel = named(tree, "NativeModal");
@@ -861,4 +898,22 @@ describe("Add contact in the detail panel (#287)", () => {
     expect(button(details(archived), "Add contact")).toBeUndefined();
     expect(button(details(detailProps()), "Add contact")).toBeUndefined();
   });
+});
+
+it("replaces cloud data from a backup only after the restore is confirmed", async () => {
+  const counts = { applications: 2, contacts: 0, activities: 0, interviews: 0, assessments: 0, resumes: 0, resumeFiles: 0, coverLetters: 0, coverLetterFiles: 0 };
+  const props = {
+    cloudAccountEmail: "user@example.com", onExportApplicationsCsv: vi.fn(), onExportFullBackup: vi.fn(), onExportRecoveryBackup: vi.fn(),
+    onImportFullBackup: vi.fn().mockResolvedValue(undefined), onPreviewBackupImport: vi.fn().mockResolvedValue({ current: counts, incoming: counts }),
+    onResetSettings: vi.fn(), onUpdateSettings: vi.fn(), settings: DEFAULT_USER_SETTINGS, trackerDataBytes: 0,
+  } as ComponentProps<typeof SettingsPage>;
+  // Skip effects: the section tracker reads window scroll, which this host has none of.
+  const view = () => { host.cursor = 0; const tree = SettingsPage(props); host.effects.length = 0; return tree; };
+  const fileInput = elements(view()).find(e => e.type === "input" && e.props.type === "file")!;
+  await call(fileInput.props.onChange, { target: { files: [new File(["{}"], "backup.json")] } });
+
+  call(button(view(), "Replace cloud data").props.onClick); await answerConfirm(false);
+  expect(props.onImportFullBackup).not.toHaveBeenCalled();
+  call(button(view(), "Replace cloud data").props.onClick); await answerConfirm(true);
+  expect(props.onImportFullBackup).toHaveBeenCalledTimes(1);
 });

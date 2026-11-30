@@ -1,3 +1,4 @@
+import { confirmAction } from "../../components/AppDialogs";
 import { ExternalLink, Pencil, Plus, Trash2 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { useEditorFocus } from "../../hooks/useEditorFocus";
@@ -133,9 +134,11 @@ export function AssessmentsSection({
 
   async function remove(assessment: Assessment) {
     if (
-      !window.confirm(
-        `Delete assessment ${assessment.number}? This cannot be undone.`,
-      )
+      !(await confirmAction({
+        body: `Delete assessment ${assessment.number}? This cannot be undone.`,
+        confirmLabel: "Delete",
+        title: "Delete assessment?",
+      }))
     )
       return;
     setBusy(true);
