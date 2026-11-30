@@ -1,3 +1,4 @@
+import { confirmAction } from "../../components/AppDialogs";
 import { ArrowRightLeft, ExternalLink, Pencil, Plus, Trash2, X } from "lucide-react";
 import { type Dispatch, type SetStateAction, useEffect, useState } from "react";
 import { useEditorFocus } from "../../hooks/useEditorFocus";
@@ -129,9 +130,12 @@ export function InterviewsSection({
 
     if (
       roundValidation.warnings.length > 0 &&
-      !window.confirm(
-        `${roundValidation.warnings.join("\n")}\n\nSave this round anyway?`,
-      )
+      !(await confirmAction({
+        body: roundValidation.warnings.join("\n"),
+        confirmLabel: "Save anyway",
+        confirmTone: "primary",
+        title: "Save this round anyway?",
+      }))
     ) {
       return;
     }
@@ -156,7 +160,11 @@ export function InterviewsSection({
   async function deleteInterview(interview: Interview) {
     const label = interview.round ? `round ${interview.round}` : "this stage";
 
-    if (!window.confirm(`Delete ${label}? This cannot be undone.`)) return;
+    if (!(await confirmAction({
+      body: `Delete ${label}? This cannot be undone.`,
+      confirmLabel: "Delete",
+      title: "Delete interview?",
+    }))) return;
 
     setError("");
     const result = await onDelete(interview.id);
@@ -218,9 +226,12 @@ export function InterviewsSection({
               key={interview.id}
               onConvert={async () => {
                 if (
-                  !window.confirm(
-                    `Convert ${interview.round ? `Round ${interview.round}` : "this interview"} to an assessment? The original details will be preserved.`,
-                  )
+                  !(await confirmAction({
+                    body: `Convert ${interview.round ? `Round ${interview.round}` : "this interview"} to an assessment? The original details will be preserved.`,
+                    confirmLabel: "Convert",
+                    confirmTone: "primary",
+                    title: "Convert to an assessment?",
+                  }))
                 )
                   return;
                 const result = await onConvert(interview.id);

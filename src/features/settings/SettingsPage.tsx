@@ -1,3 +1,4 @@
+import { confirmAction } from "../../components/AppDialogs";
 import {
   Bell,
   CircleCheck,
@@ -130,9 +131,11 @@ export function SettingsPage({
     const counts = backupPreview
       ? ` You have ${backupPreview.current.applications} applications now; the backup has ${backupPreview.incoming.applications}.`
       : "";
-    const confirmed = window.confirm(
-      `Replace all cloud tracker data with this backup?${counts} This will sync to every signed-in device.`,
-    );
+    const confirmed = await confirmAction({
+      body: `Replace all cloud tracker data with this backup?${counts} This will sync to every signed-in device.`,
+      confirmLabel: "Replace data",
+      title: "Restore this backup?",
+    });
 
     if (!confirmed) {
       return;

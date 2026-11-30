@@ -1,3 +1,4 @@
+import { confirmAction } from "../../components/AppDialogs";
 import { MapPin, Upload, X } from "lucide-react";
 import { useState } from "react";
 import {
@@ -372,9 +373,12 @@ export function AddApplicationModal({
     if (
       !skipRoundWarning &&
       roundValidation.warnings.length > 0 &&
-      !window.confirm(
-        `${roundValidation.warnings.join("\n")}\n\nSave this round anyway?`,
-      )
+      !(await confirmAction({
+        body: roundValidation.warnings.join("\n"),
+        confirmLabel: "Save anyway",
+        confirmTone: "primary",
+        title: "Save this round anyway?",
+      }))
     ) {
       return;
     }

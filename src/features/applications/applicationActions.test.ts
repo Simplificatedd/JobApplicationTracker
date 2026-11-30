@@ -3,6 +3,7 @@ import {
   canDeleteApplication,
   confirmApplicationDelete,
 } from "./applicationActions";
+import { getOpenDialog } from "../../components/AppDialogs";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -20,13 +21,16 @@ describe("canDeleteApplication", () => {
 });
 
 describe("confirmApplicationDelete", () => {
-  it("asks before permanently deleting and returns the answer", () => {
-    const confirm = vi.fn().mockReturnValue(false);
-    vi.stubGlobal("window", { confirm });
+  it("asks before permanently deleting and returns the answer", async () => {
+    const answer = confirmApplicationDelete({ jobTitle: "Data Intern" });
+    const request = getOpenDialog();
 
-    expect(confirmApplicationDelete({ jobTitle: "Data Intern" })).toBe(false);
-    expect(confirm).toHaveBeenCalledWith(
-      'Delete "Data Intern" permanently? This also removes linked contacts, interviews, and activity.',
-    );
+    expect(request).toMatchObject({
+      body: 'Delete "Data Intern" permanently? This also removes linked contacts, interviews, and activity.',
+      confirmLabel: "Delete",
+      kind: "confirm",
+    });
+    if (request?.kind === "confirm") request.resolve(false);
+    await expect(answer).resolves.toBe(false);
   });
 });

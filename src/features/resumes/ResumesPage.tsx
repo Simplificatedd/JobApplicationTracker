@@ -1,3 +1,4 @@
+import { confirmAction } from "../../components/AppDialogs";
 import {
   AlertTriangle,
   ChevronDown,
@@ -174,7 +175,7 @@ export function ResumesPage({
     }
   }
 
-  function confirmDelete(resume: ResumeMetadata) {
+  async function confirmDelete(resume: ResumeMetadata) {
     const linkedCount = linkedCounts.get(resume.id) ?? 0;
     const message =
       linkedCount > 0
@@ -183,7 +184,7 @@ export function ResumesPage({
 
     // Read before confirm() so the item is known even if focus moves.
     const item = document.activeElement?.closest("[data-document-item]");
-    if (window.confirm(message)) {
+    if (await confirmAction({ body: message, confirmLabel: "Delete", title: "Delete document?" })) {
       clearUploadStatus();
       keepFocusAfterRemoval(item, "[data-document-item]", () => firstVisible("[data-document-upload]"), "button");
       onDeleteResume(resume.id);

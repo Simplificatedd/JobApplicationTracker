@@ -695,9 +695,9 @@ export function RowActionsMenu({
     };
   }, [isOpen]);
 
-  function confirmDelete() {
-    if (confirmApplicationDelete(application)) {
-      setIsOpen(false);
+  async function confirmDelete() {
+    setIsOpen(false);
+    if (await confirmApplicationDelete(application)) {
       onDeleteApplication(application.id);
     }
   }

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+import { getOpenDialog } from "../../components/AppDialogs";
 import type { ComponentProps } from "react";
 import { application, interview } from "../../test/assessmentFixtures";
 
@@ -267,20 +268,27 @@ it("archives an active application from the detail actions menu and closes the m
   expect(button(tree, "Restore")).toBeUndefined(); expect(button(tree, "Delete")).toBeUndefined();
   expect(button(render(() => ApplicationDetailPanel(props)), "Archive")).toBeUndefined();
 });
-it("restores and deletes an archived application after confirmation", () => {
+// Answers the in-app confirm opened by the last click.
+async function answerConfirm(confirmed: boolean) {
+  const request = getOpenDialog();
+  if (request?.kind !== "confirm") throw new Error("No confirm dialog open");
+  request.resolve(confirmed);
+  await new Promise(resolve => setTimeout(resolve));
+}
+it("restores and deletes an archived application after confirmation", async () => {
   const props = { ...detailProps(), application: { ...application, archivedAt: "2026-10-01T00:00:00.000Z" } };
   let tree = openActions(props); expect(button(tree, "Archive")).toBeUndefined();
   call(button(tree, "Restore").props.onClick); expect(props.onRestore).toHaveBeenCalledWith(application.id);
-  vi.stubGlobal("window", { confirm: () => false }); tree = openActions(props);
-  call(button(tree, "Delete").props.onClick); expect(props.onDelete).not.toHaveBeenCalled();
-  vi.stubGlobal("window", { confirm: () => true }); tree = openActions(props);
-  call(button(tree, "Delete").props.onClick); expect(props.onDelete).toHaveBeenCalledWith(application.id);
+  tree = openActions(props);
+  call(button(tree, "Delete").props.onClick); await answerConfirm(false); expect(props.onDelete).not.toHaveBeenCalled();
+  tree = openActions(props);
+  call(button(tree, "Delete").props.onClick); await answerConfirm(true); expect(props.onDelete).toHaveBeenCalledWith(application.id);
 });
-it("offers active deletion only when it is enabled in Settings", () => {
+it("offers active deletion only when it is enabled in Settings", async () => {
   expect(button(openActions(detailProps()), "Delete")).toBeUndefined();
   host.slots = [];
   const props = { ...detailProps(), enableDeleteActiveApplications: true };
-  call(button(openActions(props), "Delete").props.onClick);
+  call(button(openActions(props), "Delete").props.onClick); await answerConfirm(true);
   expect(props.onDelete).toHaveBeenCalledWith(application.id);
 });
 const actionsWrapper = (tree: unknown) => elements(tree).find(e => e.type === "div" && typeof e.props.onKeyDown === "function" && e.props.role !== "menu")!;
