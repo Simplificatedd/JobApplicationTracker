@@ -23,6 +23,7 @@ export function UnsavedChangesDialog({
 }: UnsavedChangesDialogProps) {
   return (
     <NativeModal
+      describedBy="unsaved-changes-body"
       labelledBy="unsaved-changes-title"
       onRequestClose={onCancel}
       className="modal-overlay fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-4"
@@ -42,7 +43,7 @@ export function UnsavedChangesDialog({
             >
               {title}
             </h2>
-            <p className="mt-1 text-sm leading-6 text-muted">{body}</p>
+            <p className="mt-1 text-sm leading-6 text-muted" id="unsaved-changes-body">{body}</p>
           </div>
         </header>
 
