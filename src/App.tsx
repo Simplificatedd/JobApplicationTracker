@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { AlertTriangle, Loader2, RefreshCw } from "lucide-react";
+import { AppDialogs } from "./components/AppDialogs";
 import { AppShell, type ViewKey } from "./components/AppShell";
 import { LinkifiedText } from "./components/LinkifiedText";
 import { AddApplicationModal } from "./features/applications/AddApplicationModal";
@@ -120,6 +121,7 @@ export function App() {
           resumes={tracker.resumes}
         />
       ) : null}
+      <AppDialogs />
     </AppShell>
   );
 }

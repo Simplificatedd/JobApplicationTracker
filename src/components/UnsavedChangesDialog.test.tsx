@@ -32,6 +32,6 @@ describe("UnsavedChangesDialog for screen readers", () => {
     const describedBy = markup.match(/aria-describedby="([^"]+)"/)?.[1];
 
     expect(describedBy).toBeTruthy();
-    expect(markup).toContain(`<p class="mt-1 text-sm leading-6 text-muted" id="${describedBy}">Discard unsaved changes and close details?</p>`);
+    expect(markup).toContain(`<p class="mt-1 whitespace-pre-line text-sm leading-6 text-muted" id="${describedBy}">Discard unsaved changes and close details?</p>`);
   });
 });
