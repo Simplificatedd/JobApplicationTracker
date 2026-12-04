@@ -20,7 +20,7 @@ import {
   APPLICATION_STATUSES,
   getInterviewTypeLabel,
 } from "../../lib/constants";
-import { changedDraftFields, getInlineEditorState, type InlineEditorState } from "../../lib/editIntent";
+import { changedDraftFields, getInlineEditorState, trimOptional, type InlineEditorState } from "../../lib/editIntent";
 import {
   APPLICATION_SOURCES,
   JOB_TYPE_LABELS,
@@ -1901,11 +1901,6 @@ function toDateTimeLocal(value?: string) {
 
 function isDraftDirty(draft: ApplicationDraft, application: Application) {
   return JSON.stringify(draft) !== JSON.stringify(toDraft(application));
-}
-
-function trimOptional(value: string) {
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : undefined;
 }
 
 export function findApplicationFocusTarget(applicationId: string) {

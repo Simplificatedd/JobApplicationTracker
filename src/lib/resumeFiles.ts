@@ -4,6 +4,7 @@ import type {
   ResumeMetadata,
   StoredDocumentMetadata,
 } from "../types/application";
+import { trimOptional } from "./editIntent";
 
 export interface ResumeUploadOptions {
   displayName?: string;
@@ -303,12 +304,6 @@ function normalizeDownloadFileName(
 
 function stripResumeFileExtension(fileName: string) {
   return fileName.replace(/\.(pdf|docx)$/i, "").trim();
-}
-
-function trimOptional(value?: string) {
-  const trimmed = value?.trim() ?? "";
-
-  return trimmed.length > 0 ? trimmed : undefined;
 }
 
 function startsWithBytes(value: Uint8Array, expected: number[]) {

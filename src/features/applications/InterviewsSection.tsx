@@ -7,7 +7,7 @@ import {
   INTERVIEW_MODE_OPTIONS,
   INTERVIEW_TYPE_OPTIONS,
 } from "../../lib/constants";
-import { changedDraftFields, getInlineEditorState, type InlineEditorState } from "../../lib/editIntent";
+import { changedDraftFields, getInlineEditorState, trimOptional, type InlineEditorState } from "../../lib/editIntent";
 import { formatDateTime } from "../../lib/format";
 import {
   calculateInterviewDeadline,
@@ -685,7 +685,3 @@ function toDateTimeLocal(value?: string) {
   )}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-function trimOptional(value: string) {
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : undefined;
-}

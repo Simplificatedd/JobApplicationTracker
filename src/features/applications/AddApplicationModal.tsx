@@ -52,6 +52,7 @@ import {
 import { Field } from "./Field";
 import { FormSection } from "./FormSection";
 import { normalizeApplicationUrl } from "../../lib/urls";
+import { trimOptional } from "../../lib/editIntent";
 import { InterviewDeadlineFields } from "./InterviewDeadlineFields";
 
 interface AddApplicationModalProps {
@@ -1201,9 +1202,4 @@ function isFormDirty(
 
     return value !== initialValue;
   });
-}
-
-function trimOptional(value: string) {
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : undefined;
 }
