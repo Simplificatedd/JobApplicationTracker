@@ -121,10 +121,11 @@ function renderFiltersModal(filters: Partial<ApplicationFilters> = {}, needsAtte
   );
 }
 
-// Each select's label text, and whether it is visible.
+// Each select's label text, and whether it is visible. The label points at its
+// select with for/id instead of wrapping it (#331).
 const selectLabels = (markup: string) =>
-  [...markup.matchAll(/<label class="relative block min-w-0"><span class="([^"]*)">([^<]*)<\/span>/g)].map(
-    ([, className, label]) => ({ label, visible: className !== "sr-only" }),
+  [...markup.matchAll(/<div class="relative block min-w-0"><label class="([^"]*)" for="([^"]+)">([^<]*)<\/label>[\s\S]*?<select[^>]* id="([^"]+)"/g)].map(
+    ([, className, htmlFor, label, id]) => ({ label, visible: className !== "sr-only", linked: htmlFor === id }),
   );
 
 describe("Filters dialog labels (#258)", () => {
@@ -133,6 +134,7 @@ describe("Filters dialog labels (#258)", () => {
 
     expect(labels).toHaveLength(24);
     expect(labels.filter((field) => !field.visible)).toEqual([]);
+    expect(labels.every((field) => field.linked)).toBe(true);
     expect(labels.map((field) => field.label)).toEqual(
       expect.arrayContaining(["Company", "Priority", "Status", "Role end date"]),
     );
