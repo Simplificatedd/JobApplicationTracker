@@ -10,6 +10,7 @@ import {
 } from "./ApplicationsToolbar";
 import type { ApplicationFilters } from "./applicationFilters";
 import { DEFAULT_APPLICATION_FILTERS, DEFAULT_SORT_STATE } from "./applicationFilters";
+import { APPLICATION_STATUSES } from "../../lib/domain";
 
 function renderColumnsModal(onResetColumnWidths?: () => void) {
   return renderToStaticMarkup(
@@ -132,12 +133,31 @@ describe("Filters dialog labels (#258)", () => {
   it("shows every field's name above its select, even once a value is picked", () => {
     const labels = selectLabels(renderFiltersModal({ company: "Acme", priority: "high" }));
 
-    expect(labels).toHaveLength(24);
+    // Status is a checkbox list (#319), so 23 of the 24 filters are dropdowns.
+    expect(labels).toHaveLength(23);
     expect(labels.filter((field) => !field.visible)).toEqual([]);
     expect(labels.every((field) => field.linked)).toBe(true);
     expect(labels.map((field) => field.label)).toEqual(
-      expect.arrayContaining(["Company", "Priority", "Status", "Role end date"]),
+      expect.arrayContaining(["Company", "Priority", "Role end date"]),
     );
+  });
+
+  it("offers All statuses inline and shows several picked statuses as a count (#319)", () => {
+    const toolbar = (status: ApplicationFilters["status"]) => renderToStaticMarkup(
+      <ApplicationsToolbar
+        companyOptions={[]}
+        filters={{ ...DEFAULT_APPLICATION_FILTERS, status }}
+        locationOptions={[]}
+        needsAttentionOnly={false}
+        searchQuery=""
+        sort={DEFAULT_SORT_STATE}
+        visibleApplicationColumns={[]}
+      />,
+    );
+
+    expect(toolbar([])).toContain('<option value="" selected="">All statuses</option>');
+    expect(toolbar(["Offered"])).toContain('<option value="Offered" selected="">Offered</option>');
+    expect(toolbar(["Offered", "Rejected"])).toContain('<option disabled="" hidden="" value="several" selected="">2 statuses</option>');
   });
 
   it("keeps the inline toolbar filters' labels for screen readers only", () => {
@@ -162,7 +182,7 @@ describe("Filters dialog labels (#258)", () => {
 
 describe("Filters dialog layout (#258)", () => {
   const common = ["Company", "Location", "Applied date", "Job type", "Work mode", "Last updated"];
-  const commonKeys = ["company", "location", "dateApplied", "jobType", "workMode", "updatedAt"];
+  const commonKeys = ["company", "location", "dateApplied", "jobType", "workMode", "updatedAt", "status"];
   const moreSection = (markup: string) => markup.slice(markup.indexOf("<details"), markup.indexOf("</details>"));
   const isOpen = (markup: string) => /<details class="[^"]*" open="">/.test(markup);
 
@@ -173,7 +193,20 @@ describe("Filters dialog layout (#258)", () => {
     expect(beforeMore.indexOf("Needs attention")).toBeLessThan(beforeMore.indexOf(">Company<"));
     expect(selectLabels(beforeMore).map((field) => field.label)).toEqual(common);
     expect(moreSection(markup)).toMatch(/<summary[^>]*>More filters</);
-    expect(selectLabels(moreSection(markup))).toHaveLength(18);
+    expect(selectLabels(moreSection(markup))).toHaveLength(17);
+  });
+
+  it("shows Status as a checkbox list before More filters, ticked for each picked status (#319)", () => {
+    const markup = renderFiltersModal({ status: ["Offered", "Rejected"] });
+    const beforeMore = markup.slice(0, markup.indexOf("<details"));
+    const statusList = beforeMore.slice(beforeMore.indexOf("<fieldset"), beforeMore.indexOf("</fieldset>"));
+    const boxes = [...statusList.matchAll(/<input([^>]*type="checkbox"[^>]*)\/><span class="truncate">([^<]+)<\/span>/g)]
+      .map(([, attributes, label]) => ({ label, checked: attributes.includes('checked=""') }));
+
+    expect(beforeMore).toMatch(/<fieldset[^>]*><legend[^>]*>Status<\/legend>/);
+    expect(boxes.map((box) => box.label)).toEqual(APPLICATION_STATUSES);
+    expect(boxes.filter((box) => box.checked).map((box) => box.label)).toEqual(["Offered", "Rejected"]);
+    expect(moreSection(markup)).not.toContain(">Status<");
   });
 
   it("starts closed unless a filter inside it is already active", () => {
@@ -181,7 +214,8 @@ describe("Filters dialog layout (#258)", () => {
     expect(isOpen(renderFiltersModal({ company: "Acme" }, true))).toBe(false);
 
     for (const key of Object.keys(DEFAULT_APPLICATION_FILTERS) as (keyof ApplicationFilters)[]) {
-      expect(isOpen(renderFiltersModal({ [key]: "x" })), key).toBe(!commonKeys.includes(key));
+      const value = key === "status" ? ["Offered"] : "x";
+      expect(isOpen(renderFiltersModal({ [key]: value })), key).toBe(!commonKeys.includes(key));
     }
   });
 });

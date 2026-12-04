@@ -161,6 +161,21 @@ describe("parseBackupFile", () => {
     expect(backup.snapshot.tablePreferences).toEqual(tablePreferences);
   });
 
+  it("accepts a saved status filter as a list, and as the single status older backups hold (#319)", async () => {
+    for (const status of [["Offered", "Rejected"], "Offered"]) {
+      const tablePreferences = {
+        columnWidths: {},
+        filters: { ...DEFAULT_APPLICATION_FILTERS, status },
+        needsAttentionOnly: false,
+        searchQuery: "",
+        sort: DEFAULT_SORT_STATE,
+        visibleApplicationColumns: DEFAULT_USER_SETTINGS.visibleApplicationColumns,
+      };
+      const backup = await parseBackupFile(createBackupFile(createSnapshot({ tablePreferences } as never)));
+      expect(backup.snapshot.tablePreferences).toEqual(tablePreferences);
+    }
+  });
+
   it("accepts a remembered Active/Total choice and rejects a non-boolean one", async () => {
     const tablePreferences = {
       columnWidths: {},

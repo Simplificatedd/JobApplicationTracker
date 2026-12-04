@@ -10,6 +10,7 @@ import type {
 } from "../../types/application";
 import type { UserSettings } from "../../types/settings";
 import { parseDateValue } from "../../lib/dateTime";
+import { APPLICATION_STATUSES } from "../../lib/domain";
 import { normalizeInterviewType } from "../../lib/interviews";
 import { deriveApplicationNotifications } from "../../lib/reminders";
 
@@ -72,7 +73,8 @@ export interface ApplicationFilters {
   roleStartDate: PresenceFilter;
   salary: PresenceFilter;
   source: string;
-  status: ApplicationStatus | "";
+  // Several statuses can be picked; an empty list shows every status (#319).
+  status: ApplicationStatus[];
   updatedAt: UpdatedAtFilter;
   workMode: WorkMode | "";
 }
@@ -104,7 +106,7 @@ export const DEFAULT_APPLICATION_FILTERS: ApplicationFilters = {
   roleStartDate: "",
   salary: "",
   source: "",
-  status: "",
+  status: [],
   updatedAt: "",
   workMode: "",
 };
@@ -182,7 +184,7 @@ export function applyApplicationFilters(
       return false;
     }
 
-    if (filters.status && application.status !== filters.status) {
+    if (filters.status.length > 0 && !filters.status.includes(application.status)) {
       return false;
     }
 
@@ -364,6 +366,9 @@ export function normalizeApplicationFilters(
   return {
     ...DEFAULT_APPLICATION_FILTERS,
     ...filters,
+    // Filters saved before #319 hold one status as a string.
+    status: (Array.isArray(filters?.status) ? filters.status : filters?.status ? [filters.status] : [])
+      .filter((status): status is ApplicationStatus => APPLICATION_STATUSES.includes(status as ApplicationStatus)),
     interviewType:
       filters?.interviewType &&
       normalizeInterviewType(filters.interviewType) !== "online-assessment"
@@ -600,7 +605,7 @@ export function countActiveFilters(
     filters.coverLetterVersion,
     filters.dateApplied,
     filters.offerDeadline,
-    filters.status,
+    filters.status.length > 0,
     filters.followUp,
     filters.followUpPromptDays,
     filters.interview,

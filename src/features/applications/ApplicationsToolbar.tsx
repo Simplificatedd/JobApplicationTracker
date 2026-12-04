@@ -43,6 +43,7 @@ import {
   type SortState,
 } from "./applicationFilters";
 import type {
+  ApplicationStatus,
   InterviewType,
   JobType,
   Priority,
@@ -528,6 +529,8 @@ function StatusFilter({
   onFilterChange?: (filters: Partial<ApplicationFilters>) => void;
   showLabel?: boolean;
 }) {
+  const picked = currentFilters.status;
+  // The inline dropdown picks one status; several picked in the Filters dialog show as a count.
   return (
     <FilterSelect
       showLabel={showLabel}
@@ -535,18 +538,56 @@ function StatusFilter({
       label={FILTER_LABELS.status}
       onChange={(value) =>
         onFilterChange?.({
-          status: value as ApplicationFilters["status"],
+          status: value ? [value as ApplicationStatus] : [],
         })
       }
-      value={currentFilters.status}
+      value={picked.length > 1 ? "several" : picked[0] ?? ""}
     >
-      <option value="">{FILTER_LABELS.status}</option>
+      <option value="">All statuses</option>
+      {picked.length > 1 ? (
+        <option disabled hidden value="several">{`${picked.length} statuses`}</option>
+      ) : null}
       {APPLICATION_STATUSES.map((status) => (
         <option key={status} value={status}>
           {status}
         </option>
       ))}
     </FilterSelect>
+  );
+}
+
+// Status is the most used filter, so the dialog shows it first and lets several be picked (#319).
+function StatusChecklist({
+  currentFilters,
+  onFilterChange,
+}: {
+  currentFilters: ApplicationFilters;
+  onFilterChange?: (filters: Partial<ApplicationFilters>) => void;
+}) {
+  return (
+    <fieldset className="min-w-0 sm:col-span-2">
+      <legend className="mb-1 block text-xs font-medium text-muted">{FILTER_LABELS.status}</legend>
+      <div className="grid gap-x-3 gap-y-1 sm:grid-cols-2">
+        {APPLICATION_STATUSES.map((status) => (
+          <label className="flex min-h-9 min-w-0 items-center gap-2 text-sm text-foreground max-md:min-h-11" key={status}>
+            <input
+              checked={currentFilters.status.includes(status)}
+              className="h-4 w-4 shrink-0 rounded border-border text-primary"
+              onChange={(event) =>
+                onFilterChange?.({
+                  // Keep the statuses in their usual order whatever order they're ticked in.
+                  status: APPLICATION_STATUSES.filter((item) =>
+                    item === status ? event.target.checked : currentFilters.status.includes(item),
+                  ),
+                })
+              }
+              type="checkbox"
+            />
+            <span className="truncate">{status}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }
 
@@ -614,7 +655,6 @@ function InterviewDateFilter({
 
 // The filters inside the More filters disclosure.
 const MORE_FILTER_KEYS: (keyof ApplicationFilters)[] = [
-  "status",
   "followUp",
   "interview",
   "jobDescription",
@@ -695,6 +735,11 @@ export function MoreFiltersModal({
             />
             <span className="truncate">Needs attention</span>
           </label>
+
+          <StatusChecklist
+            currentFilters={currentFilters}
+            onFilterChange={onFilterChange}
+          />
 
           <FilterSelect
             showLabel
@@ -805,12 +850,6 @@ export function MoreFiltersModal({
               />
             </summary>
             <div className="mt-2 grid gap-3 sm:grid-cols-2">
-              <StatusFilter
-                showLabel
-                currentFilters={currentFilters}
-                onFilterChange={onFilterChange}
-              />
-
               <FollowUpFilter
                 showLabel
                 currentFilters={currentFilters}

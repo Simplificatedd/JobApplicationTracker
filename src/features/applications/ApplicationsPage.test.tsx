@@ -268,7 +268,7 @@ describe("application search results in the table", () => {
       ],
       tablePreferences: {
         ...total,
-        filters: { ...DEFAULT_APPLICATION_FILTERS, status: "Rejected" },
+        filters: { ...DEFAULT_APPLICATION_FILTERS, status: ["Rejected"] },
       },
     });
     expect(html).toContain(archivedMatch.jobTitle);
@@ -280,7 +280,7 @@ describe("application search results in the table", () => {
       applications: [{ ...titleMatch, status: "Rejected" }, descriptionMatch],
       tablePreferences: {
         ...tablePreferences,
-        filters: { ...DEFAULT_APPLICATION_FILTERS, status: "Awaiting Response" },
+        filters: { ...DEFAULT_APPLICATION_FILTERS, status: ["Awaiting Response"] },
       },
     });
     expect(html).toContain(descriptionMatch.jobTitle);
@@ -365,7 +365,7 @@ describe("remembered table view", () => {
     const preferences: TablePreferences = {
       ...tablePreferences,
       columnWidths: { jobTitle: 320 },
-      filters: { ...DEFAULT_APPLICATION_FILTERS, status: "Rejected" },
+      filters: { ...DEFAULT_APPLICATION_FILTERS, status: ["Rejected"] },
       includeArchived: true,
       needsAttentionOnly: true,
       sort: { column: "company", direction: "ascending" },
@@ -582,7 +582,7 @@ describe("applications page on phones", () => {
         tablePreferences: {
           ...tablePreferences,
           searchQuery: "",
-          filters: { ...DEFAULT_APPLICATION_FILTERS, status: "Offered" as const },
+          filters: { ...DEFAULT_APPLICATION_FILTERS, status: ["Offered" as const] },
         },
       },
       "No applications match these filters",
@@ -918,7 +918,7 @@ describe("result count line (#257)", () => {
     });
     let tree = page.render();
     toolbar(tree).onSearchQueryChange!("platform");
-    toolbar(tree).onFilterChange!({ status: "Interviewing" });
+    toolbar(tree).onFilterChange!({ status: ["Interviewing"] });
     toolbar(tree).onNeedsAttentionOnlyChange!(true);
     tree = page.render();
 

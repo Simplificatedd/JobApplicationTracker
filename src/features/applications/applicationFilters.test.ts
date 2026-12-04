@@ -8,6 +8,7 @@ import {
   DEFAULT_SORT_STATE,
   getApplicationFilterOptions,
   includeSelectedFilterOption,
+  countActiveFilters,
   normalizeApplicationFilters,
   normalizeApplicationSort,
   sortApplications,
@@ -62,7 +63,7 @@ describe("application company and location filters", () => {
         ...DEFAULT_APPLICATION_FILTERS,
         company: "Example Company",
         location: "Tokyo",
-        status: "Awaiting Response",
+        status: ["Awaiting Response"],
       }),
     ).toEqual([applications[1]]);
   });
@@ -92,6 +93,24 @@ describe("application company and location filters", () => {
     expect(
       normalizeApplicationFilters({ location: "Tokyo" }).company,
     ).toBe("");
+  });
+
+  it("reads a status filter saved before #319 as a one-item list and drops unknown statuses", () => {
+    const legacy = (status: unknown) => normalizeApplicationFilters({ status } as never).status;
+    expect(legacy("Offered")).toEqual(["Offered"]);
+    expect(legacy("")).toEqual([]);
+    expect(legacy(undefined)).toEqual([]);
+    expect(legacy(["Offered", "Nope", "Rejected"])).toEqual(["Offered", "Rejected"]);
+  });
+
+  it("shows applications in any of the picked statuses (#319)", () => {
+    const awaiting = { ...applications[0], status: "Awaiting Response" as const };
+    const offered = { ...applications[0], id: "offered", status: "Offered" as const };
+    const rejected = { ...applications[0], id: "rejected", status: "Rejected" as const };
+    expect(applyApplicationFilters([awaiting, offered, rejected], { ...DEFAULT_APPLICATION_FILTERS, status: ["Offered", "Rejected"] }))
+      .toEqual([offered, rejected]);
+    expect(countActiveFilters({ ...DEFAULT_APPLICATION_FILTERS, status: [] }, false)).toBe(0);
+    expect(countActiveFilters({ ...DEFAULT_APPLICATION_FILTERS, status: ["Offered", "Rejected"] }, false)).toBe(1);
   });
 
   it("normalizes a remembered legacy stage-type filter", () => {
