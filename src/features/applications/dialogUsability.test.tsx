@@ -796,25 +796,65 @@ describe("Edit form sections (#259)", () => {
   });
 });
 
+// The panel's inline text sections (notes and job description), with stable hook slots.
+function setupInlineText(field: "notes" | "jobDescription", overrides: Partial<ComponentProps<typeof ApplicationDetailPanel>> = {}) {
+  const props = {
+    ...detailProps(),
+    application: { ...application, notes: "Call Friday", jobDescription: "Build tools" },
+    onUpdate: vi.fn().mockResolvedValue({ ok: true }),
+    ...overrides,
+  };
+  const view = () => render(() => {
+    const panel = ApplicationDetailPanel(props);
+    const details = named(panel, "ReadOnlyDetails");
+    const section = elements(call(details.type, details.props)).find(e => typeof e.type === "function" && e.type.name === "InlineTextSection" && e.props.field === field)!;
+    return { panel, section: call(section.type, section.props) };
+  });
+  const section = () => view().section;
+  const textarea = () => elements(section()).find(e => e.type === "textarea");
+  const type = (value: string) => call(textarea()!.props.onChange, { target: { value } });
+  return { props, view, section, textarea, type };
+}
+
+describe("Edit job description in the detail panel (#334)", () => {
+  it("edits the description in place and saves only it, trimmed, or blank when cleared", async () => {
+    const { props, section, textarea, type } = setupInlineText("jobDescription");
+    call(button(section(), "Edit description").props.onClick);
+    expect(textarea()!.props.value).toBe("Build tools");
+    type("  Build internal tools  ");
+    await call(button(section(), "Save description").props.onClick);
+    expect(props.onUpdate).toHaveBeenCalledWith(
+      application.id, { jobDescription: "Build internal tools" }, undefined, undefined, props.application,
+    );
+    call(button(section(), "Edit description").props.onClick);
+    type("   ");
+    await call(button(section(), "Save description").props.onClick);
+    expect((props.onUpdate as Mock).mock.calls[1][1]).toEqual({ jobDescription: "" });
+  });
+
+  it("asks before closing the panel over a typed description", () => {
+    const { props, view, section, type } = setupInlineText("jobDescription");
+    call(button(section(), "Edit description").props.onClick);
+    type("Unsaved");
+    view();
+    call(named(view().panel, "NativeModal").props.onRequestClose);
+    expect(props.onClose).not.toHaveBeenCalled();
+    expect(named(view().panel, "UnsavedChangesDialog")).toBeDefined();
+  });
+
+  it("shows one quiet line instead of an empty box when there is no description or notes", () => {
+    const empty = { application: { ...application, notes: undefined, jobDescription: "" } };
+    expect(text(setupInlineText("jobDescription", empty).section())).toContain("No job description yet.");
+    expect(text(setupInlineText("notes", empty).section())).toContain("No notes yet.");
+    expect(elements(setupInlineText("notes", empty).section()).some(e => String(e.props.className).includes("bg-surface-raised"))).toBe(false);
+  });
+});
+
 describe("Edit notes in the detail panel (#288)", () => {
   function setup(overrides: Partial<ComponentProps<typeof ApplicationDetailPanel>> = {}) {
-    const props = {
-      ...detailProps(),
-      application: { ...application, notes: "Call Friday" },
-      onUpdate: vi.fn().mockResolvedValue({ ok: true }),
-      ...overrides,
-    };
-    // The panel, its read-only details and the notes section, with stable hook slots.
-    const view = () => render(() => {
-      const panel = ApplicationDetailPanel(props);
-      const details = named(panel, "ReadOnlyDetails");
-      const notes = named(call(details.type, details.props), "NotesSection");
-      return { panel, notes: call(notes.type, notes.props) };
-    });
-    const notes = () => view().notes;
-    const textarea = () => elements(notes()).find(e => e.type === "textarea");
-    const type = (value: string) => call(textarea()!.props.onChange, { target: { value } });
-    return { props, view, notes, textarea, type };
+    const { props, view, section, textarea, type } = setupInlineText("notes", overrides);
+    const notesView = () => { const { panel, section: notes } = view(); return { panel, notes }; };
+    return { props, view: notesView, notes: section, textarea, type };
   }
 
   it("edits the current notes in place and saves only the notes, trimmed", async () => {

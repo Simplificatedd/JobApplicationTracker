@@ -162,7 +162,8 @@ export function ApplicationDetailPanel({
   const [interviewEditor, setInterviewEditor] = useState<InlineEditorState>("closed");
   const [assessmentEditor, setAssessmentEditor] = useState<InlineEditorState>("closed");
   const [notesEditor, setNotesEditor] = useState<InlineEditorState>("closed");
-  const nestedEditors = [interviewEditor, assessmentEditor, notesEditor];
+  const [descriptionEditor, setDescriptionEditor] = useState<InlineEditorState>("closed");
+  const nestedEditors = [interviewEditor, assessmentEditor, notesEditor, descriptionEditor];
   const nestedEditorOpen = nestedEditors.some((state) => state !== "closed");
   const nestedEditorSaving = nestedEditors.includes("saving");
   const [isActionPending, setIsActionPending] = useState(false);
@@ -577,6 +578,7 @@ export function ApplicationDetailPanel({
             <ReadOnlyDetails
               onInterviewEditingChange={setInterviewEditor}
               onAssessmentEditingChange={setAssessmentEditor}
+              onDescriptionEditingChange={setDescriptionEditor}
               onNotesEditingChange={setNotesEditor}
               onOpenContacts={onOpenContacts}
               activities={activities}
@@ -639,6 +641,7 @@ export function ApplicationDetailPanel({
 function ReadOnlyDetails({
   onInterviewEditingChange,
   onAssessmentEditingChange,
+  onDescriptionEditingChange,
   onNotesEditingChange,
   onOpenContacts,
   assessments,
@@ -664,6 +667,7 @@ function ReadOnlyDetails({
 }: {
   onInterviewEditingChange: (state: InlineEditorState) => void;
   onAssessmentEditingChange: (state: InlineEditorState) => void;
+  onDescriptionEditingChange: (state: InlineEditorState) => void;
   onNotesEditingChange: (state: InlineEditorState) => void;
   onOpenContacts?: () => void;
   activities: Activity[];
@@ -916,15 +920,18 @@ function ReadOnlyDetails({
       </Fragment>
     ),
     description: (
-      <TextBlock
+      <InlineTextSection
+        application={application}
+        field="jobDescription"
         key="description"
-        label="Job description"
-        value={application.jobDescription}
+        onEditingChange={onDescriptionEditingChange}
+        onUpdate={onUpdate}
       />
     ),
     notes: (
-      <NotesSection
+      <InlineTextSection
         application={application}
+        field="notes"
         key="notes"
         onEditingChange={onNotesEditingChange}
         onUpdate={onUpdate}
@@ -1621,17 +1628,27 @@ function DocumentDetail({
 const SECTION_ACTION_CLASS =
   "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-border px-3 text-sm font-semibold text-foreground hover:bg-slate-50 max-md:min-h-11";
 
-// Notes change more often than anything else, so they edit in place instead of
-// through the full Edit form. Only notes are sent on save.
-function NotesSection({
+const INLINE_TEXT_COPY = {
+  jobDescription: { title: "Job description", edit: "Edit description", save: "Save description", empty: "No job description yet.", discard: "Discard your changes to the job description?" },
+  notes: { title: "Notes", edit: "Edit notes", save: "Save notes", empty: "No notes yet.", discard: "Discard your changes to the notes?" },
+};
+
+// Notes and the job description edit in place instead of through the full Edit
+// form (#288, #334). Only the edited field is sent on save.
+function InlineTextSection({
   application,
+  field,
   onEditingChange,
   onUpdate,
 }: {
   application: Application;
+  field: keyof typeof INLINE_TEXT_COPY;
   onEditingChange: (state: InlineEditorState) => void;
   onUpdate: ApplicationDetailPanelProps["onUpdate"];
 }) {
+  const copy = INLINE_TEXT_COPY[field];
+  const headingId = `${field}-heading`;
+  const value = application[field] ?? "";
   const [draft, setDraft] = useState<string | null>(null);
   const [editBase, setEditBase] = useState<Application | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -1639,7 +1656,7 @@ function NotesSection({
   const [isDiscardWarningOpen, setIsDiscardWarningOpen] = useState(false);
   const editButtonRef = useRef<HTMLButtonElement>(null);
   const returnFocus = useRef(false);
-  const editorState = getInlineEditorState(draft, editBase?.notes ?? "", isSaving);
+  const editorState = getInlineEditorState(draft, editBase?.[field] ?? "", isSaving);
 
   useEffect(() => {
     onEditingChange(editorState);
@@ -1653,7 +1670,7 @@ function NotesSection({
     }
   }, [draft]);
 
-  const isDirty = draft !== null && draft !== (editBase?.notes ?? "");
+  const isDirty = draft !== null && draft !== (editBase?.[field] ?? "");
 
   function close() {
     returnFocus.current = true;
@@ -1679,7 +1696,8 @@ function NotesSection({
     setError("");
     const result = await onUpdate(
       application.id,
-      { notes: trimOptional(draft) },
+      // The job description is required text, so blank saves as "".
+      field === "notes" ? { notes: trimOptional(draft) } : { jobDescription: trimOptional(draft) ?? "" },
       undefined,
       undefined,
       editBase,
@@ -1697,33 +1715,38 @@ function NotesSection({
   return (
     <section>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-sm font-semibold text-foreground" id="notes-heading">
-          Notes
+        <h3 className="text-sm font-semibold text-foreground" id={headingId}>
+          {copy.title}
         </h3>
         {draft === null && !application.archivedAt ? (
           <button
             className={SECTION_ACTION_CLASS}
             onClick={() => {
               setEditBase(structuredClone(application));
-              setDraft(application.notes ?? "");
+              setDraft(value);
               setError("");
             }}
             ref={editButtonRef}
             type="button"
           >
             <Pencil aria-hidden="true" size={16} />
-            Edit notes
+            {copy.edit}
           </button>
         ) : null}
       </div>
       {draft === null ? (
-        <p className="mt-2 whitespace-pre-wrap rounded-lg border border-border bg-surface-raised px-3 py-3 text-sm leading-6 text-foreground">
-          {application.notes ? <LinkifiedText text={application.notes} /> : ""}
-        </p>
+        value ? (
+          <p className="mt-2 whitespace-pre-wrap rounded-lg border border-border bg-surface-raised px-3 py-3 text-sm leading-6 text-foreground">
+            <LinkifiedText text={value} />
+          </p>
+        ) : (
+          // One quiet line, so empty sections don't push key facts down on phones.
+          <p className="mt-1 text-sm text-muted">{copy.empty}</p>
+        )
       ) : (
         <div className="mt-2 space-y-3">
           <textarea
-            aria-labelledby="notes-heading"
+            aria-labelledby={headingId}
             autoFocus
             className="field-control min-h-28 resize-y"
             disabled={isSaving}
@@ -1750,29 +1773,18 @@ function NotesSection({
               onClick={save}
               type="button"
             >
-              {isSaving ? "Saving…" : "Save notes"}
+              {isSaving ? "Saving…" : copy.save}
             </button>
           </div>
         </div>
       )}
       {isDiscardWarningOpen ? (
         <UnsavedChangesDialog
-          body="Discard your changes to the notes?"
+          body={copy.discard}
           onCancel={() => setIsDiscardWarningOpen(false)}
           onConfirm={close}
         />
       ) : null}
-    </section>
-  );
-}
-
-function TextBlock({ label, value }: { label: string; value?: string }) {
-  return (
-    <section>
-      <h3 className="text-sm font-semibold text-foreground">{label}</h3>
-      <p className="mt-2 whitespace-pre-wrap rounded-lg border border-border bg-surface-raised px-3 py-3 text-sm leading-6 text-foreground">
-        {value ? <LinkifiedText text={value} /> : ""}
-      </p>
     </section>
   );
 }
