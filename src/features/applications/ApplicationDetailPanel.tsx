@@ -3,7 +3,6 @@ import {
   CalendarCheck,
   CalendarPlus,
   CalendarX,
-  Check,
   Download,
   Eye,
   ExternalLink,
@@ -416,31 +415,7 @@ export function ApplicationDetailPanel({
             </h2>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            {isEditing ? (
-              <>
-                {/* Phones use the labelled footer actions below instead. */}
-                <button
-                  className="icon-button hidden md:inline-flex"
-                  disabled={isSaving}
-                  onClick={saveChanges}
-                  type="button"
-                >
-                  <Check aria-hidden="true" size={18} />
-                  <span className="sr-only">
-                    {isSaving ? "Saving" : "Save"}
-                  </span>
-                </button>
-                <button
-                  className="icon-button hidden md:inline-flex"
-                  disabled={isSaving}
-                  onClick={cancelEditing}
-                  type="button"
-                >
-                  <X aria-hidden="true" size={18} />
-                  <span className="sr-only">Cancel</span>
-                </button>
-              </>
-            ) : (
+            {isEditing ? null : (
               <>
                 <div
                   className="relative"
@@ -628,9 +603,10 @@ export function ApplicationDetailPanel({
           )}
         </div>
         {isEditing ? (
-          <footer className="grid grid-cols-2 gap-2 border-t border-border px-4 py-3 sm:px-6 md:hidden">
+          // The only Save and Cancel in edit mode, so the header keeps one × for Close (#312).
+          <footer className="grid grid-cols-2 gap-2 border-t border-border px-4 py-3 sm:px-6 md:flex md:justify-end">
             <button
-              className="h-11 rounded-lg border border-border px-4 text-sm font-semibold text-foreground hover:bg-slate-50"
+              className="h-11 rounded-lg border border-border px-4 text-sm font-semibold text-foreground hover:bg-slate-50 md:h-10"
               disabled={isSaving}
               onClick={cancelEditing}
               type="button"
@@ -638,7 +614,7 @@ export function ApplicationDetailPanel({
               Cancel
             </button>
             <button
-              className="h-11 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-blue-700"
+              className="h-11 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-blue-700 md:h-10"
               disabled={isSaving}
               onClick={saveChanges}
               type="button"
