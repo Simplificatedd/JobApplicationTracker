@@ -1,13 +1,13 @@
 import { confirmAction } from "../../components/AppDialogs";
 import { ArrowRightLeft, ExternalLink, Pencil, Plus, Trash2, X } from "lucide-react";
-import { type Dispatch, type SetStateAction, useEffect, useState } from "react";
+import { type Dispatch, type SetStateAction, useEffect, useId, useState } from "react";
 import { useEditorFocus } from "../../hooks/useEditorFocus";
 import {
   getInterviewTypeLabel,
   INTERVIEW_MODE_OPTIONS,
   INTERVIEW_TYPE_OPTIONS,
 } from "../../lib/constants";
-import { changedDraftFields, getInlineEditorState, type InlineEditorState } from "../../lib/editIntent";
+import { changedDraftFields, getInlineEditorState, trimOptional, type InlineEditorState } from "../../lib/editIntent";
 import { formatDateTime } from "../../lib/format";
 import {
   calculateInterviewDeadline,
@@ -29,6 +29,7 @@ import type {
 } from "../../types/application";
 import { validateInterviewRound } from "./applicationForm";
 import { InterviewDeadlineFields } from "./InterviewDeadlineFields";
+import { Field } from "./Field";
 
 interface InterviewsSectionProps {
   onEditingChange?: (state: InlineEditorState) => void;
@@ -370,6 +371,7 @@ function InterviewForm({
   onChange: Dispatch<SetStateAction<InterviewDraft | null>>;
   onSave: () => void;
 }) {
+  const fieldId = useId();
   function update<Key extends keyof InterviewDraft>(
     key: Key,
     value: InterviewDraft[Key],
@@ -424,7 +426,7 @@ function InterviewForm({
         </button>
       </div>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
-        <FormField label="Round number">
+        <Field label="Round number">
           <input
             className="field-control"
             min="1"
@@ -433,9 +435,10 @@ function InterviewForm({
             type="number"
             value={draft.round}
           />
-        </FormField>
-        <FormField label="Interview type">
+        </Field>
+        <Field htmlFor={`${fieldId}-interview-type`} label="Interview type">
           <select
+            id={`${fieldId}-interview-type`}
             className="field-control"
             onChange={(event) =>
               updateStageType(event.target.value as InterviewType)
@@ -456,9 +459,10 @@ function InterviewForm({
             ))}
           </select>
           <p className="mt-1 text-xs text-muted">What this step involves.</p>
-        </FormField>
-        <FormField label="Format">
+        </Field>
+        <Field htmlFor={`${fieldId}-format`} label="Format">
           <select
+            id={`${fieldId}-format`}
             className="field-control"
             onChange={(event) =>
               updateFormat(event.target.value as InterviewMode)
@@ -472,32 +476,32 @@ function InterviewForm({
             ))}
           </select>
           <p className="mt-1 text-xs text-muted">How this step takes place.</p>
-        </FormField>
-        <FormField label="Scheduled date/time">
+        </Field>
+        <Field label="Scheduled date/time">
           <input
             className="field-control"
             onChange={(event) => update("dateTime", event.target.value)}
             type="datetime-local"
             value={draft.dateTime}
           />
-        </FormField>
-        <FormField label="Location or address">
+        </Field>
+        <Field label="Location or address">
           <input
             className="field-control"
             onChange={(event) => update("location", event.target.value)}
             type="text"
             value={draft.location}
           />
-        </FormField>
-        <FormField label="Link">
+        </Field>
+        <Field label="Link">
           <input
             className="field-control"
             onChange={(event) => update("meetingUrl", event.target.value)}
             type="url"
             value={draft.meetingUrl}
           />
-        </FormField>
-        <FormField label="Platform or provider">
+        </Field>
+        <Field label="Platform or provider">
           <input
             className="field-control"
             onChange={(event) => update("platform", event.target.value)}
@@ -505,7 +509,7 @@ function InterviewForm({
             type="text"
             value={draft.platform}
           />
-        </FormField>
+        </Field>
         <InterviewDeadlineFields
           deadline={draft.deadline}
           onChange={updateDeadlineFields}
@@ -522,13 +526,13 @@ function InterviewForm({
             <span>This assessment is proctored</span>
           </label>
         ) : null}
-        <FormField className="sm:col-span-2" label="Notes">
+        <Field className="sm:col-span-2" label="Notes">
           <textarea
             className="field-control min-h-24 resize-y"
             onChange={(event) => update("notes", event.target.value)}
             value={draft.notes}
           />
-        </FormField>
+        </Field>
       </div>
       {error ? (
         <p className="mt-3 text-sm font-medium text-destructive" role="alert">
@@ -554,25 +558,6 @@ function InterviewForm({
         </button>
       </div>
     </div>
-  );
-}
-
-function FormField({
-  children,
-  className = "",
-  label,
-}: {
-  children: React.ReactNode;
-  className?: string;
-  label: string;
-}) {
-  return (
-    <label className={`block ${className}`}>
-      <span className="mb-1.5 block text-sm font-medium text-foreground">
-        {label}
-      </span>
-      {children}
-    </label>
   );
 }
 
@@ -685,7 +670,3 @@ function toDateTimeLocal(value?: string) {
   )}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-function trimOptional(value: string) {
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : undefined;
-}

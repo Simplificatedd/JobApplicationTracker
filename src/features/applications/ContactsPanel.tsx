@@ -3,7 +3,7 @@ import { Check, Pencil, Plus, Trash2, X } from "lucide-react";
 import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { UnsavedChangesDialog } from "../../components/UnsavedChangesDialog";
 import { NativeModal } from "../../components/NativeModal";
-import { changedDraftFields } from "../../lib/editIntent";
+import { changedDraftFields, trimOptional } from "../../lib/editIntent";
 import { getSafeHttpUrl, normalizeApplicationUrl } from "../../lib/urls";
 import type { ContactInput, MutationResult } from "../../store/useTrackerStore";
 import type { Application, ApplicationContact } from "../../types/application";
@@ -626,11 +626,6 @@ function toDraft(contact: ApplicationContact): ContactDraft {
     phone: contact.phone ?? "",
     role: contact.role ?? "",
   };
-}
-
-function trimOptional(value: string) {
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : undefined;
 }
 
 function isContactDraftDirty(

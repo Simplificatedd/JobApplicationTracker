@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getInlineEditorState } from "./editIntent";
+import { getInlineEditorState, trimOptional } from "./editIntent";
 
 describe("getInlineEditorState (#306)", () => {
   const initial = { name: undefined as string | undefined, type: "unknown" };
@@ -14,5 +14,14 @@ describe("getInlineEditorState (#306)", () => {
   it("treats a field typed into and cleared again as unchanged", () => {
     expect(getInlineEditorState({ ...initial, name: "" }, initial, false)).toBe("clean");
     expect(getInlineEditorState("", "", false)).toBe("clean");
+  });
+});
+
+describe("trimOptional (#383)", () => {
+  it("trims text and turns blank or missing text into undefined", () => {
+    expect(trimOptional("  Acme  ")).toBe("Acme");
+    expect(trimOptional("   ")).toBeUndefined();
+    expect(trimOptional("")).toBeUndefined();
+    expect(trimOptional(undefined)).toBeUndefined();
   });
 });

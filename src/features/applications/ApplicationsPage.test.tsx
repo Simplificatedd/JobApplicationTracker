@@ -596,7 +596,7 @@ describe("applications page on phones", () => {
   });
 
   it("offers sorting beside Filters", () => {
-    expect(renderPage("")).toMatch(/<div class="min-w-0 md:hidden"><label[\s\S]*?Sort applications/);
+    expect(renderPage("")).toMatch(/<div class="min-w-0 md:hidden"><div[\s\S]*?Sort applications/);
   });
 });
 

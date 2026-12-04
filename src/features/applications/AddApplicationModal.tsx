@@ -52,6 +52,7 @@ import {
 import { Field } from "./Field";
 import { FormSection } from "./FormSection";
 import { normalizeApplicationUrl } from "../../lib/urls";
+import { trimOptional } from "../../lib/editIntent";
 import { InterviewDeadlineFields } from "./InterviewDeadlineFields";
 
 interface AddApplicationModalProps {
@@ -563,8 +564,9 @@ export function AddApplicationModal({
                 />
               </Field>
 
-              <Field label="Status">
+              <Field htmlFor="add-status" label="Status">
                 <select
+                  id="add-status"
                   className="field-control"
                   onChange={(event) =>
                     updateForm("status", event.target.value as ApplicationStatus | "")
@@ -646,8 +648,9 @@ export function AddApplicationModal({
                     />
                   </Field>
 
-                  <Field label="Stage type">
+                  <Field htmlFor="add-stage-type" label="Stage type">
                     <select
+                      id="add-stage-type"
                       className="field-control"
                       onChange={(event) =>
                         updateInterviewType(
@@ -665,8 +668,9 @@ export function AddApplicationModal({
                     </select>
                   </Field>
 
-                  <Field label="Format">
+                  <Field htmlFor="add-format" label="Format">
                     <select
+                      id="add-format"
                       className="field-control"
                       onChange={(event) =>
                         updateInterviewMode(
@@ -785,8 +789,9 @@ export function AddApplicationModal({
                 ) : null}
               </Field>
 
-              <Field label="Source">
+              <Field htmlFor="add-source" label="Source">
                 <select
+                  id="add-source"
                   className="field-control"
                   onChange={(event) => updateForm("source", event.target.value)}
                   value={form.source}
@@ -828,8 +833,9 @@ export function AddApplicationModal({
                 </div>
               </Field>
 
-              <Field label="Work mode">
+              <Field htmlFor="add-work-mode" label="Work mode">
                 <select
+                  id="add-work-mode"
                   className="field-control"
                   onChange={(event) =>
                     updateForm("workMode", event.target.value as WorkMode)
@@ -843,8 +849,9 @@ export function AddApplicationModal({
                 </select>
               </Field>
 
-              <Field label="Job type">
+              <Field htmlFor="add-job-type" label="Job type">
                 <select
+                  id="add-job-type"
                   className="field-control"
                   onChange={(event) =>
                     updateForm("jobType", event.target.value as JobType)
@@ -881,8 +888,9 @@ export function AddApplicationModal({
             <FormSection id="add-section-documents" title="Documents">
               <div className="grid gap-4 md:col-span-2 md:grid-cols-2">
                 <div>
-                  <Field label="Resume">
+                  <Field htmlFor="add-resume" label="Resume">
                     <select
+                      id="add-resume"
                       className="field-control"
                       onChange={(event) =>
                         updateForm("resumeId", event.target.value)
@@ -948,8 +956,9 @@ export function AddApplicationModal({
                 </div>
 
                 <div>
-                  <Field label="Cover letter">
+                  <Field htmlFor="add-cover-letter" label="Cover letter">
                     <select
+                      id="add-cover-letter"
                       className="field-control"
                       onChange={(event) =>
                         updateForm("coverLetterId", event.target.value)
@@ -1054,8 +1063,9 @@ export function AddApplicationModal({
             </FormSection>
 
             <FormSection id="add-section-other" title="Other">
-              <Field label="Priority">
+              <Field htmlFor="add-priority" label="Priority">
                 <select
+                  id="add-priority"
                   className="field-control"
                   onChange={(event) =>
                     updateForm("priority", event.target.value as Priority)
@@ -1201,9 +1211,4 @@ function isFormDirty(
 
     return value !== initialValue;
   });
-}
-
-function trimOptional(value: string) {
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : undefined;
 }

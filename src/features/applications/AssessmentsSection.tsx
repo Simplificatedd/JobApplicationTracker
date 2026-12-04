@@ -1,6 +1,6 @@
 import { confirmAction } from "../../components/AppDialogs";
 import { ExternalLink, Pencil, Plus, Trash2 } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useId, useState } from "react";
 import { useEditorFocus } from "../../hooks/useEditorFocus";
 import {
   ASSESSMENT_TYPES,
@@ -22,6 +22,7 @@ import type {
   AssessmentUpdate,
 } from "../../types/application";
 import { InterviewDeadlineFields } from "./InterviewDeadlineFields";
+import { Field } from "./Field";
 
 export interface AssessmentSectionProps {
   onEditingChange?: (state: InlineEditorState) => void;
@@ -36,6 +37,7 @@ export function AssessmentsSection({
   assessments,
   assessmentActions,
 }: AssessmentSectionProps) {
+  const fieldId = useId();
   const [draft, setDraft] = useState<AssessmentInput | null>(null);
   const [initialDraft, setInitialDraft] = useState<AssessmentInput | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -187,8 +189,9 @@ export function AssessmentsSection({
                     onChange={(e) => update("name", e.target.value)}
                   />
                 </Field>
-                <Field label="Assessment type">
+                <Field htmlFor={`${fieldId}-assessment-type`} label="Assessment type">
                   <select
+                    id={`${fieldId}-assessment-type`}
                     className="field-control"
                     value={draft.type}
                     onChange={(e) =>
@@ -243,8 +246,9 @@ export function AssessmentsSection({
                     }
                   />
                 </Field>
-                <Field label="Proctored">
+                <Field htmlFor={`${fieldId}-proctored`} label="Proctored">
                   <select
+                    id={`${fieldId}-proctored`}
                     className="field-control"
                     value={draft.proctored}
                     onChange={(e) =>
@@ -259,8 +263,9 @@ export function AssessmentsSection({
                     <option value="no">No</option>
                   </select>
                 </Field>
-                <Field label="Assessment progress">
+                <Field htmlFor={`${fieldId}-assessment-progress`} label="Assessment progress">
                   <select
+                    id={`${fieldId}-assessment-progress`}
                     className="field-control"
                     value={draft.progress}
                     onChange={(e) =>
@@ -322,8 +327,9 @@ export function AssessmentsSection({
                     Result and score
                   </summary>
                   <div className="mt-3 grid gap-4 sm:grid-cols-2">
-                    <Field label="Result">
+                    <Field htmlFor={`${fieldId}-result`} label="Result">
                       <select
+                        id={`${fieldId}-result`}
                         className="field-control"
                         value={draft.result}
                         onChange={(e) =>
@@ -561,14 +567,6 @@ export function AssessmentsSection({
   );
 }
 
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <label className="block">
-      <span className="mb-1.5 block text-sm font-medium">{label}</span>
-      {children}
-    </label>
-  );
-}
 function Detail({ label, value }: { label: string; value?: string }) {
   return (
     <div>

@@ -40,10 +40,10 @@ export function FollowUpScheduleControls({
 
   return (
     <div className="space-y-3">
-      <label className="block space-y-1" htmlFor={requirementId}>
-        <span className="text-xs font-semibold text-foreground">
+      <div className="block space-y-1">
+        <label className="text-xs font-semibold text-foreground" htmlFor={requirementId}>
           Requirement
-        </span>
+        </label>
         <select
           className="field-control"
           id={requirementId}
@@ -55,7 +55,7 @@ export function FollowUpScheduleControls({
           <option value="optional">Optional</option>
           <option value="compulsory">Compulsory</option>
         </select>
-      </label>
+      </div>
 
       <label className="block space-y-1" htmlFor={dateId}>
         <span className="text-xs font-semibold text-foreground">

@@ -20,7 +20,7 @@ import {
   APPLICATION_STATUSES,
   getInterviewTypeLabel,
 } from "../../lib/constants";
-import { changedDraftFields, getInlineEditorState, type InlineEditorState } from "../../lib/editIntent";
+import { changedDraftFields, getInlineEditorState, trimOptional, type InlineEditorState } from "../../lib/editIntent";
 import {
   APPLICATION_SOURCES,
   JOB_TYPE_LABELS,
@@ -551,9 +551,9 @@ export function ApplicationDetailPanel({
         {/* Phones keep the status in the sticky header area and change it in
             place; the table's quick-edit popover cannot open in a modal. */}
         {!isEditing ? (
-          <label className="block border-b border-border px-4 pb-3 sm:px-6 md:hidden">
-            <span className="sr-only">Application status</span>
+          <div className="block border-b border-border px-4 pb-3 sm:px-6 md:hidden">
             <select
+              aria-label="Application status"
               className="field-control h-11 w-auto max-w-full py-1 text-sm font-semibold"
               // Like the actions trigger, it stays enabled while saving so
               // focus is not lost; changes wait for the save to settle.
@@ -574,7 +574,7 @@ export function ApplicationDetailPanel({
                 </option>
               ))}
             </select>
-          </label>
+          </div>
         ) : null}
 
         {actionError ? <p className="px-4 py-2 text-sm font-medium text-destructive" role="alert">{actionError}</p> : null}
@@ -1176,8 +1176,9 @@ function EditForm({
             value={draft.company}
           />
         </Field>
-        <Field label="Status">
+        <Field htmlFor="edit-status" label="Status">
           <select
+            id="edit-status"
             className="field-control"
             onChange={(event) =>
               updateDraft("status", event.target.value as ApplicationStatus)
@@ -1235,8 +1236,9 @@ function EditForm({
             </p>
           ) : null}
         </Field>
-        <Field label="Source">
+        <Field htmlFor="edit-source" label="Source">
           <select
+            id="edit-source"
             className="field-control"
             onChange={(event) => updateDraft("source", event.target.value)}
             value={draft.source}
@@ -1256,8 +1258,9 @@ function EditForm({
             value={draft.location}
           />
         </Field>
-        <Field label="Work mode">
+        <Field htmlFor="edit-work-mode" label="Work mode">
           <select
+            id="edit-work-mode"
             className="field-control"
             onChange={(event) => updateDraft("workMode", event.target.value as WorkMode)}
             value={draft.workMode}
@@ -1268,8 +1271,9 @@ function EditForm({
             <option value="onsite">Onsite</option>
           </select>
         </Field>
-        <Field label="Job type">
+        <Field htmlFor="edit-job-type" label="Job type">
           <select
+            id="edit-job-type"
             className="field-control"
             onChange={(event) => updateDraft("jobType", event.target.value as JobType)}
             value={draft.jobType}
@@ -1297,8 +1301,9 @@ function EditForm({
       <FormSection id="edit-section-documents" title="Documents">
         <div className="grid gap-4 md:col-span-2 md:grid-cols-2">
           <div>
-            <Field label="Resume">
+            <Field htmlFor="edit-resume" label="Resume">
               <select
+                id="edit-resume"
                 className="field-control"
                 onChange={(event) => updateDraft("resumeId", event.target.value)}
                 value={draft.resumeId}
@@ -1361,8 +1366,9 @@ function EditForm({
             </div>
           </div>
           <div>
-            <Field label="Cover letter">
+            <Field htmlFor="edit-cover-letter" label="Cover letter">
               <select
+                id="edit-cover-letter"
                 className="field-control"
                 onChange={(event) => updateDraft("coverLetterId", event.target.value)}
                 value={draft.coverLetterId}
@@ -1466,8 +1472,9 @@ function EditForm({
         </section>
       </FormSection>
       <FormSection id="edit-section-other" title="Other">
-        <Field label="Priority">
+        <Field htmlFor="edit-priority" label="Priority">
           <select
+            id="edit-priority"
             className="field-control"
             onChange={(event) =>
               updateDraft("priority", event.target.value as Priority)
@@ -1901,11 +1908,6 @@ function toDateTimeLocal(value?: string) {
 
 function isDraftDirty(draft: ApplicationDraft, application: Application) {
   return JSON.stringify(draft) !== JSON.stringify(toDraft(application));
-}
-
-function trimOptional(value: string) {
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : undefined;
 }
 
 export function findApplicationFocusTarget(applicationId: string) {

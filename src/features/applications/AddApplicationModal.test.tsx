@@ -82,12 +82,25 @@ describe("phone Add job scroll lock", () => {
   });
 });
 
+// #331: a dropdown inside its <label> adds the selected option to its name.
+describe("Add job dropdown labels (#331)", () => {
+  it("links every dropdown to its label by id instead of wrapping it", () => {
+    const markup = renderModal();
+    const selectIds = [...markup.matchAll(/<select[^>]* id="([^"]+)"/g)].map((match) => match[1]);
+    const insideLabel = [...markup.matchAll(/<label\b[^>]*>((?:(?!<\/label>)[\s\S])*)<\/label>/g)].some((match) => match[1].includes("<select"));
+
+    expect(markup.match(/<select\b/g)).toHaveLength(selectIds.length);
+    expect(insideLabel).toBe(false);
+    for (const id of selectIds) expect(markup).toContain(`for="${id}"`);
+  });
+});
+
 // #259: the Add and Edit forms share one section layout.
 describe("Add job form sections (#259)", () => {
   function sections(markup: string) {
     return markup.split('<section aria-labelledby="add-section-').slice(1).map((part) => ({
       title: /<h3[^>]*>([^<]+)<\/h3>/.exec(part)?.[1],
-      labels: [...part.matchAll(/text-sm font-medium text-foreground">([^<]+)/g)].map((match) => match[1]),
+      labels: [...part.matchAll(/text-sm font-medium text-foreground"(?: for="[^"]+")?>([^<]+)/g)].map((match) => match[1]),
     }));
   }
 

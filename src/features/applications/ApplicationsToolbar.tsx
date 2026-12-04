@@ -1147,15 +1147,17 @@ function FilterSelect({
   showLabel?: boolean;
   value?: string;
 }) {
+  const id = useId();
   return (
-    <label className="relative block min-w-0">
-      <span
+    <div className="relative block min-w-0">
+      <label
         className={
           showLabel ? "mb-1 block text-xs font-medium text-muted" : "sr-only"
         }
+        htmlFor={id}
       >
         {label}
-      </span>
+      </label>
       <span className="relative block">
         <Icon
           aria-hidden="true"
@@ -1164,6 +1166,7 @@ function FilterSelect({
         />
         <select
           className="h-10 w-full appearance-none rounded-lg border border-border bg-surface pl-9 pr-8 text-sm font-medium text-foreground max-md:h-11"
+          id={id}
           onChange={(event) => onChange?.(event.target.value)}
           value={value}
         >
@@ -1175,6 +1178,6 @@ function FilterSelect({
           size={16}
         />
       </span>
-    </label>
+    </div>
   );
 }

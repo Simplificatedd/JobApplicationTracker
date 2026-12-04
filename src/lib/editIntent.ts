@@ -26,3 +26,9 @@ export function getInlineEditorState(draft: unknown, initial: unknown, saving: b
   const comparable = (value: unknown) => JSON.stringify(value, (_key, field) => (field === "" ? undefined : field));
   return comparable(draft) === comparable(initial) ? "clean" : "dirty";
 }
+
+// Blank or whitespace-only text is saved as "not set".
+export function trimOptional(value?: string) {
+  const trimmed = value?.trim() ?? "";
+  return trimmed.length > 0 ? trimmed : undefined;
+}
