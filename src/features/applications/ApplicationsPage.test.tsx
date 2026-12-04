@@ -147,6 +147,44 @@ function renderPage(
   return renderToStaticMarkup(page.render());
 }
 
+describe("active filter chips (#320)", () => {
+  // Walks the rendered element tree, as the page renders without a DOM.
+  const walk = (node: unknown): ReactElement[] => {
+    if (Array.isArray(node)) return node.flatMap(walk);
+    if (!node || typeof node !== "object" || !("props" in node)) return [];
+    const element = node as ReactElement<{ children?: unknown }>;
+    return [element, ...walk(element.props.children)];
+  };
+  const chipButtons = (tree: unknown) =>
+    walk(tree).filter((element) => element.type === "button" && String((element.props as { "aria-label"?: string })["aria-label"]).startsWith("Remove filter "));
+
+  it("shows each active filter as a chip and removes only the clicked one", () => {
+    const page = mountPage({
+      tablePreferences: {
+        ...tablePreferences,
+        filters: { ...DEFAULT_APPLICATION_FILTERS, status: ["Offered", "Rejected"], jobType: "internship" },
+        needsAttentionOnly: true,
+      },
+    });
+    const labels = (tree: unknown) => chipButtons(tree).map((button) => (button.props as { "aria-label": string })["aria-label"]);
+
+    expect(labels(page.render())).toEqual([
+      "Remove filter Needs attention",
+      "Remove filter Job type: Internship",
+      "Remove filter Status: Offered",
+      "Remove filter Status: Rejected",
+    ]);
+    const offered = chipButtons(page.render()).find((button) => (button.props as { "aria-label": string })["aria-label"].endsWith("Status: Offered"))!;
+    (offered.props as { onClick: (event: unknown) => void }).onClick({ currentTarget: { closest: () => null } });
+    expect(labels(page.render())).toEqual([
+      "Remove filter Needs attention",
+      "Remove filter Job type: Internship",
+      "Remove filter Status: Rejected",
+    ]);
+    expect(renderToStaticMarkup(page.render())).toContain('aria-label="Active filters"');
+  });
+});
+
 describe("application search results in the table", () => {
   it("displays title matches before newer description-only matches", () => {
     const html = renderPage("software");

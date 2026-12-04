@@ -9,6 +9,7 @@ import {
   getApplicationFilterOptions,
   includeSelectedFilterOption,
   countActiveFilters,
+  getActiveFilterChips,
   normalizeApplicationFilters,
   normalizeApplicationSort,
   sortApplications,
@@ -111,6 +112,29 @@ describe("application company and location filters", () => {
       .toEqual([offered, rejected]);
     expect(countActiveFilters({ ...DEFAULT_APPLICATION_FILTERS, status: [] }, false)).toBe(0);
     expect(countActiveFilters({ ...DEFAULT_APPLICATION_FILTERS, status: ["Offered", "Rejected"] }, false)).toBe(1);
+  });
+
+  it("builds one readable chip per active filter value, each removing only its own value (#320)", () => {
+    const chips = getActiveFilterChips({
+      ...DEFAULT_APPLICATION_FILTERS,
+      company: "Acme",
+      status: ["Offered", "Rejected"],
+      updatedAt: "7_days",
+      salary: "blank",
+      interviewType: "technical-interview",
+    });
+
+    expect(chips.map((chip) => chip.label)).toEqual([
+      "Company: Acme",
+      "Last updated: Past 7 days",
+      "Status: Offered",
+      "Status: Rejected",
+      "Stage type: Technical",
+      "Salary / Pay: Blank",
+    ]);
+    expect(chips.find((chip) => chip.label === "Status: Offered")?.remove).toEqual({ status: ["Rejected"] });
+    expect(chips.find((chip) => chip.label === "Company: Acme")?.remove).toEqual({ company: "" });
+    expect(getActiveFilterChips(DEFAULT_APPLICATION_FILTERS)).toEqual([]);
   });
 
   it("normalizes a remembered legacy stage-type filter", () => {
@@ -334,7 +358,7 @@ describe("canonical interview filters", () => {
         {
           ...DEFAULT_APPLICATION_FILTERS,
           interviewRound: "2",
-          interviewType: "technical",
+          interviewType: "technical-interview",
         },
         interviews,
       ),

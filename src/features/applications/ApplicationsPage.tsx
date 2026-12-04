@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { X } from "lucide-react";
 import { ApplicationDetailPanel } from "./ApplicationDetailPanel";
 import {
   ApplicationsTable,
@@ -12,6 +13,7 @@ import {
   applyApplicationFilters,
   DEFAULT_APPLICATION_FILTERS,
   DEFAULT_SORT_STATE,
+  getActiveFilterChips,
   getApplicationFilterOptions,
   includeSelectedFilterOption,
   normalizeApplicationFilters,
@@ -261,6 +263,15 @@ export function ApplicationsPage({
     baseApplications.length > 0 &&
     (countActiveFilters(filters, needsAttentionOnly) > 0 ||
       searchQuery.trim() !== "");
+  const activeFilterChips = [
+    ...(needsAttentionOnly
+      ? [{ id: "needsAttention", label: "Needs attention", remove: () => setNeedsAttentionOnly(false) }]
+      : []),
+    ...getActiveFilterChips(filters).map((chip) => ({
+      ...chip,
+      remove: () => setFilters((current) => ({ ...current, ...chip.remove })),
+    })),
+  ];
   const attentionCount = baseApplications.filter(needsAttention).length;
   const summary = countApplicationSummary(
     baseApplications,
@@ -462,6 +473,32 @@ export function ApplicationsPage({
             ? `Showing ${visibleApplications.length} of ${baseApplications.length}`
             : ""}
         </p>
+        {isNarrowed && activeFilterChips.length > 0 ? (
+          // Each active filter as a chip that removes just that filter (#320).
+          <ul aria-label="Active filters" className="flex min-w-0 flex-wrap gap-1.5">
+            {activeFilterChips.map((chip) => (
+              <li className="min-w-0" data-filter-chip key={chip.id}>
+                <button
+                  aria-label={`Remove filter ${chip.label}`}
+                  className="touch-target inline-flex min-h-7 max-w-full items-center gap-1 rounded-full border border-border bg-surface px-2.5 text-xs font-medium text-foreground hover:bg-slate-50 max-md:min-h-9"
+                  onClick={(event) => {
+                    keepFocusAfterRemoval(
+                      event.currentTarget.closest("[data-filter-chip]"),
+                      "[data-filter-chip]",
+                      () => firstVisible('input[type="search"]'),
+                      "button",
+                    );
+                    chip.remove();
+                  }}
+                  type="button"
+                >
+                  <span className="truncate">{chip.label}</span>
+                  <X aria-hidden="true" className="shrink-0" size={14} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
         {isNarrowed ? (
           <>
             <span aria-hidden="true">·</span>

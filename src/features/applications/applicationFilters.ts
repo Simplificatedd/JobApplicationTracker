@@ -9,6 +9,7 @@ import type {
   WorkMode,
 } from "../../types/application";
 import type { UserSettings } from "../../types/settings";
+import { getInterviewTypeLabel } from "../../lib/constants";
 import { parseDateValue } from "../../lib/dateTime";
 import { APPLICATION_STATUSES } from "../../lib/domain";
 import { normalizeInterviewType } from "../../lib/interviews";
@@ -627,7 +628,8 @@ export function countActiveFilters(
   ].filter(Boolean).length;
 }
 
-// Filter names and option labels in one place. Keys follow the dialog order.
+// Filter names and option labels, shared by the Filters dialog and the active
+// filter chips (#320) so the two never disagree. Keys follow the dialog order.
 export const FILTER_LABELS: Record<keyof ApplicationFilters, string> = {
   company: "Company",
   location: "Location",
@@ -673,3 +675,41 @@ export const FILTER_OPTIONS = {
   contacts: [{ value: "linked", label: "Linked" }, { value: "none", label: "None" }],
   priority: [{ value: "low", label: "Low" }, { value: "medium", label: "Medium" }, { value: "high", label: "High" }],
 } satisfies Partial<Record<keyof ApplicationFilters, ReadonlyArray<{ value: string; label: string }>>>;
+
+const PRESENCE_FILTER_KEYS = new Set<keyof ApplicationFilters>([
+  "applicationUrl", "coverLetterVersion", "dateApplied", "jobDescription", "notes", "roleEndDate", "roleStartDate", "salary",
+]);
+
+export interface ActiveFilterChip {
+  id: string;
+  label: string;
+  // The filter change that removes only this chip's value.
+  remove: Partial<ApplicationFilters>;
+}
+
+// One chip per active filter value; each picked status gets its own chip.
+export function getActiveFilterChips(filters: ApplicationFilters): ActiveFilterChip[] {
+  const chips: ActiveFilterChip[] = [];
+  for (const key of Object.keys(FILTER_LABELS) as (keyof ApplicationFilters)[]) {
+    if (key === "status") {
+      for (const status of filters.status) {
+        chips.push({
+          id: `status:${status}`,
+          label: `${FILTER_LABELS.status}: ${status}`,
+          remove: { status: filters.status.filter((item) => item !== status) },
+        });
+      }
+      continue;
+    }
+    const value = filters[key] as string;
+    if (!value) continue;
+    const options: ReadonlyArray<{ value: string; label: string }> | undefined = PRESENCE_FILTER_KEYS.has(key)
+      ? PRESENCE_FILTER_OPTIONS
+      : FILTER_OPTIONS[key as keyof typeof FILTER_OPTIONS];
+    const valueLabel = key === "interviewType"
+      ? getInterviewTypeLabel(value as InterviewType)
+      : options?.find((option) => option.value === value)?.label ?? value;
+    chips.push({ id: key, label: `${FILTER_LABELS[key]}: ${valueLabel}`, remove: { [key]: DEFAULT_APPLICATION_FILTERS[key] } });
+  }
+  return chips;
+}
