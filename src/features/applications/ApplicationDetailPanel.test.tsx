@@ -111,6 +111,13 @@ describe("application detail layout", () => {
     expect(html).toMatch(/class="rounded-lg border border-border px-3 py-3 max-md:hidden"><p[^>]*>Status/);
   });
 
+  it("shows the whole job title in the header, however long (#311)", () => {
+    const title = /<h2 class="([^"]*)" id="application-detail-title">/.exec(renderPanel())?.[1] ?? "";
+
+    expect(title).toContain("break-words");
+    expect(title).not.toContain("line-clamp");
+  });
+
   it("shows the status as a phone-only picker in the header", () => {
     const html = renderPanel();
     // The picker sits directly under the header row, outside the scrolling body.

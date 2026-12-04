@@ -409,7 +409,7 @@ export function ApplicationDetailPanel({
               </p>
             ) : null}
             <h2
-              className="mt-1 line-clamp-2 break-words text-xl font-semibold text-foreground sm:line-clamp-1"
+              className="mt-1 break-words text-xl font-semibold text-foreground"
               id="application-detail-title"
             >
               {application.jobTitle}
