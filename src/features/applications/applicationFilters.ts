@@ -621,3 +621,50 @@ export function countActiveFilters(
     needsAttentionOnly,
   ].filter(Boolean).length;
 }
+
+// Filter names and option labels in one place. Keys follow the dialog order.
+export const FILTER_LABELS: Record<keyof ApplicationFilters, string> = {
+  company: "Company",
+  location: "Location",
+  dateApplied: "Applied date",
+  jobType: "Job type",
+  workMode: "Work mode",
+  updatedAt: "Last updated",
+  status: "Status",
+  followUp: "Follow-up",
+  interview: "Scheduled stage",
+  jobDescription: "Job description",
+  applicationUrl: "Application URL",
+  offerDeadline: "Offer deadline",
+  roleStartDate: "Role start date",
+  roleEndDate: "Role end date",
+  followUpPromptDays: "Follow-up auto-reset",
+  interviewRound: "Round",
+  interviewType: "Stage type",
+  resume: "Resume",
+  contacts: "Contacts",
+  coverLetterVersion: "Cover letter",
+  salary: "Salary / Pay",
+  notes: "Notes",
+  source: "Source",
+  priority: "Priority",
+};
+
+export const PRESENCE_FILTER_OPTIONS: ReadonlyArray<{ value: string; label: string }> = [
+  { value: "filled", label: "Has value" },
+  { value: "blank", label: "Blank" },
+];
+
+export const FILTER_OPTIONS = {
+  followUp: [{ value: "needed", label: "Needed" }, { value: "optional", label: "Optional" }],
+  interview: [{ value: "scheduled", label: "Scheduled" }, { value: "unscheduled", label: "Not scheduled" }],
+  jobType: [{ value: "internship", label: "Internship" }, { value: "part-time", label: "Part-time" }, { value: "full-time", label: "Full-time" }, { value: "contract", label: "Contract" }, { value: "other", label: "Other" }],
+  workMode: [{ value: "remote", label: "Remote" }, { value: "hybrid", label: "Hybrid" }, { value: "onsite", label: "Onsite" }, { value: "unknown", label: "Unknown" }],
+  updatedAt: [{ value: "today", label: "Today" }, { value: "7_days", label: "Past 7 days" }, { value: "30_days", label: "Past 30 days" }],
+  offerDeadline: [{ value: "scheduled", label: "Scheduled" }, { value: "blank", label: "Blank" }, { value: "overdue", label: "Overdue" }, { value: "upcoming", label: "Next 7 days" }],
+  followUpPromptDays: [{ value: "off", label: "Off" }, { value: "1", label: "1 day" }, { value: "3", label: "3 days" }, { value: "7", label: "7 days" }, { value: "14_plus", label: "14+ days" }],
+  interviewRound: [{ value: "1", label: "Round 1" }, { value: "2", label: "Round 2" }, { value: "3_plus", label: "Round 3+" }],
+  resume: [{ value: "assigned", label: "Assigned" }, { value: "unassigned", label: "Unassigned" }],
+  contacts: [{ value: "linked", label: "Linked" }, { value: "none", label: "None" }],
+  priority: [{ value: "low", label: "Low" }, { value: "medium", label: "Medium" }, { value: "high", label: "High" }],
+} satisfies Partial<Record<keyof ApplicationFilters, ReadonlyArray<{ value: string; label: string }>>>;
