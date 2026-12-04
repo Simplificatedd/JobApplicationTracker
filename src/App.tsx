@@ -57,18 +57,7 @@ export function App() {
       groupedNotifications={tracker.settings.enableGroupedNotifications}
       navigationDisplayMode={tracker.settings.navigationDisplayMode}
       notifications={notifications}
-      onPrimaryAction={() => {
-        if (visibleView === "resumes" || visibleView === "coverLetters") {
-          document
-            .getElementById(
-              `${visibleView === "coverLetters" ? "cover-letter" : "resume"}-upload-file-input`,
-            )
-            ?.click();
-          return;
-        }
-
-        setIsAddOpen(true);
-      }}
+      onPrimaryAction={() => setIsAddOpen(true)}
       onDismissNotification={tracker.dismissNotification}
       onMarkNotificationsOpened={tracker.markNotificationsOpened}
       onOpenApplicationFromNotification={(id) => {

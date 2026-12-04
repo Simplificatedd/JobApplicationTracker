@@ -156,9 +156,6 @@ export function ResumesPage({
       setPendingDuplicate(null);
       setDisplayName("");
       setVersionLabel("");
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
-      }
 
       setUploadMessage(`${documentLabel} uploaded.`);
     } catch (error) {
@@ -170,9 +167,6 @@ export function ResumesPage({
 
   function cancelDuplicateUpload() {
     setPendingDuplicate(null);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
   }
 
   async function confirmDelete(resume: ResumeMetadata) {
@@ -222,24 +216,20 @@ export function ResumesPage({
   return (
     <div className="space-y-5">
       <section className="surface-panel rounded-lg p-4 sm:p-5">
-        {/* On phones the panel is just Upload plus a toggle for the optional
-            name and version; the file input stays in the page for both
-            Upload buttons and reappears if it receives keyboard focus. */}
-        <div className="grid gap-3 md:grid-cols-[1.2fr_0.9fr_0.9fr_auto]">
-          <Field
-            className="max-md:sr-only max-md:focus-within:not-sr-only"
-            label="File"
-          >
-            <input
-              accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-              aria-describedby={`${uploadDetailsId}-hint`}
-              className="field-control"
-              id={`${isCoverLetter ? "cover-letter" : "resume"}-upload-file-input`}
-              onChange={(event) => handleUpload(event.target.files?.[0])}
-              ref={fileInputRef}
-              type="file"
-            />
-          </Field>
+        {/* One Upload button opens the hidden file input. On phones the panel
+            is just that button plus a toggle for the optional name and version. */}
+        <input
+          accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          className="hidden"
+          onChange={(event) => {
+            void handleUpload(event.target.files?.[0]);
+            // Clear right away so picking the same file again (say, after a failed upload) fires change.
+            event.currentTarget.value = "";
+          }}
+          ref={fileInputRef}
+          type="file"
+        />
+        <div className="grid gap-3 md:grid-cols-[1fr_1fr_auto]">
           <Field
             className={showUploadDetails ? "" : "max-md:hidden"}
             id={`${uploadDetailsId}-name`}
@@ -267,6 +257,7 @@ export function ResumesPage({
             />
           </Field>
           <button
+            aria-describedby={`${uploadDetailsId}-hint`}
             className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-blue-700 max-md:h-11 md:self-end"
             data-document-upload
             disabled={isUploading}
@@ -331,7 +322,7 @@ export function ResumesPage({
           {/* relative keeps absolutely positioned descendants, such as sr-only
               labels, inside the scroll box instead of widening the page. */}
           <div className="relative hidden overflow-x-auto xl:block">
-            <table className="min-w-[1120px] table-fixed text-left">
+            <table className="w-full min-w-[1120px] table-fixed text-left">
               <thead className="border-b border-border bg-slate-50 text-xs font-semibold uppercase text-muted">
                 <tr>
                   <Th width="18rem">Display name</Th>
@@ -344,7 +335,7 @@ export function ResumesPage({
                   <Th width="11rem">Updated</Th>
                   <Th width="11rem">Last used</Th>
                   <Th width="8rem">Linked</Th>
-                  <Th width="12rem">Actions</Th>
+                  <Th pinned width="12rem">Actions</Th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -612,7 +603,7 @@ function ResumeRow({
       <Td muted>{formatUpdatedAt(resume.updatedAt)}</Td>
       <Td muted>{resume.lastUsedAt ? formatUpdatedAt(resume.lastUsedAt) : "Unused"}</Td>
       <Td muted>{linkedCount}</Td>
-      <Td>
+      <Td pinned>
         <div className="flex items-center gap-1">
           <DocumentActions
             documentLabel={documentLabel}
@@ -978,15 +969,20 @@ function IconAction({
   );
 }
 
+// Keeps the Actions column on screen while the other columns scroll sideways.
+const PINNED_CELL = "sticky right-0 shadow-[inset_1px_0_0_var(--color-border)]";
+
 function Th({
   children,
+  pinned = false,
   width,
 }: {
   children: React.ReactNode;
+  pinned?: boolean;
   width: string;
 }) {
   return (
-    <th className="px-3 py-3" style={{ width }}>
+    <th className={`px-3 py-3 ${pinned ? `${PINNED_CELL} bg-slate-50` : ""}`} style={{ width }}>
       {children}
     </th>
   );
@@ -995,12 +991,14 @@ function Th({
 function Td({
   children,
   muted = false,
+  pinned = false,
 }: {
   children: React.ReactNode;
   muted?: boolean;
+  pinned?: boolean;
 }) {
   return (
-    <td className={`px-3 py-3 align-top ${muted ? "text-muted" : ""}`}>
+    <td className={`px-3 py-3 align-top ${muted ? "text-muted" : ""} ${pinned ? `${PINNED_CELL} bg-surface` : ""}`}>
       <div className="min-w-0 truncate">{children}</div>
     </td>
   );

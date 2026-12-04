@@ -38,6 +38,16 @@ function countMatches(markup: string, text: string) {
 }
 
 describe("document library layouts", () => {
+  it("sizes the table to its column widths and pins Actions to the right edge (#300, #351)", () => {
+    const markup = renderPage();
+    const pinned = /<t[hd] class="[^"]*\bsticky right-0\b[^"]*"/g;
+
+    // table-fixed only applies with a set width; without one, a long name widens its column.
+    expect(markup).toMatch(/<table class="[^"]*\bw-full\b[^"]*\btable-fixed\b/);
+    expect(markup.match(pinned)).toHaveLength(2);
+    expect(markup).toMatch(/<th class="[^"]*sticky right-0[^"]*bg-slate-50[^"]*"[^>]*>Actions<\/th>/);
+  });
+
   it("renders cards below xl and keeps the table from xl", () => {
     const markup = renderPage();
 
@@ -122,16 +132,12 @@ describe("document upload panel on phones", () => {
     expect(markup).toMatch(/<label class="block max-md:hidden" id="[^"]+-version">/);
   });
 
-  it("keeps the file input in the page for the Upload buttons, revealed on keyboard focus", () => {
+  it("shows one Upload button and keeps the native file input hidden (#323)", () => {
     const markup = renderPage();
 
-    expect(markup).toContain(
-      '<label class="block max-md:sr-only max-md:focus-within:not-sr-only">',
-    );
-    expect(markup).toContain('id="resume-upload-file-input"');
-    expect(renderPage({ documentKind: "cover letter" })).toContain(
-      'id="cover-letter-upload-file-input"',
-    );
+    expect(markup).toMatch(/<input accept="[^"]*" class="hidden" type="file"\/>/);
+    expect(countMatches(markup, "</svg>Upload resume</button>")).toBe(1);
+    expect(markup).not.toContain(">File<");
   });
 
   it("gives the phone Upload and name/version buttons 44px targets", () => {
@@ -147,7 +153,7 @@ describe("upload wording (#264)", () => {
   it.each([
     ["resume", "Upload resume"],
     ["cover letter", "Upload cover letter"],
-  ] as const)("names the %s button after the header action", (documentKind, label) => {
+  ] as const)("names the %s upload button", (documentKind, label) => {
     expect(renderPage({ documentKind })).toMatch(new RegExp(`</svg>${label}</button>`));
   });
 
