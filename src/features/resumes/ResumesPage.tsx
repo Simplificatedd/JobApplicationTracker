@@ -344,7 +344,7 @@ export function ResumesPage({
                   <Th width="11rem">Updated</Th>
                   <Th width="11rem">Last used</Th>
                   <Th width="8rem">Linked</Th>
-                  <Th width="12rem">Actions</Th>
+                  <Th pinned width="12rem">Actions</Th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -612,7 +612,7 @@ function ResumeRow({
       <Td muted>{formatUpdatedAt(resume.updatedAt)}</Td>
       <Td muted>{resume.lastUsedAt ? formatUpdatedAt(resume.lastUsedAt) : "Unused"}</Td>
       <Td muted>{linkedCount}</Td>
-      <Td>
+      <Td pinned>
         <div className="flex items-center gap-1">
           <DocumentActions
             documentLabel={documentLabel}
@@ -978,15 +978,20 @@ function IconAction({
   );
 }
 
+// Keeps the Actions column on screen while the other columns scroll sideways.
+const PINNED_CELL = "sticky right-0 shadow-[inset_1px_0_0_var(--color-border)]";
+
 function Th({
   children,
+  pinned = false,
   width,
 }: {
   children: React.ReactNode;
+  pinned?: boolean;
   width: string;
 }) {
   return (
-    <th className="px-3 py-3" style={{ width }}>
+    <th className={`px-3 py-3 ${pinned ? `${PINNED_CELL} bg-slate-50` : ""}`} style={{ width }}>
       {children}
     </th>
   );
@@ -995,12 +1000,14 @@ function Th({
 function Td({
   children,
   muted = false,
+  pinned = false,
 }: {
   children: React.ReactNode;
   muted?: boolean;
+  pinned?: boolean;
 }) {
   return (
-    <td className={`px-3 py-3 align-top ${muted ? "text-muted" : ""}`}>
+    <td className={`px-3 py-3 align-top ${muted ? "text-muted" : ""} ${pinned ? `${PINNED_CELL} bg-surface` : ""}`}>
       <div className="min-w-0 truncate">{children}</div>
     </td>
   );

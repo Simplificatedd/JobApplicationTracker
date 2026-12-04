@@ -38,6 +38,16 @@ function countMatches(markup: string, text: string) {
 }
 
 describe("document library layouts", () => {
+  it("sizes the table to its column widths and pins Actions to the right edge (#300, #351)", () => {
+    const markup = renderPage();
+    const pinned = /<t[hd] class="[^"]*\bsticky right-0\b[^"]*"/g;
+
+    // table-fixed only applies with a set width; without one, a long name widens its column.
+    expect(markup).toMatch(/<table class="[^"]*\bw-full\b[^"]*\btable-fixed\b/);
+    expect(markup.match(pinned)).toHaveLength(2);
+    expect(markup).toMatch(/<th class="[^"]*sticky right-0[^"]*bg-slate-50[^"]*"[^>]*>Actions<\/th>/);
+  });
+
   it("renders cards below xl and keeps the table from xl", () => {
     const markup = renderPage();
 
