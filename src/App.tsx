@@ -13,11 +13,12 @@ import {
 import { SettingsPage } from "./features/settings/SettingsPage";
 import { deriveReminderNotifications } from "./lib/reminders";
 import { useTrackerStore } from "./store/useTrackerStore";
+import { useHashView } from "./hooks/useHashView";
 import { useReminderClock } from "./hooks/useReminderClock";
 import { getCloudSnapshotSizeWarning } from "./storage/snapshotSize";
 
 export function App() {
-  const [currentView, setCurrentView] = useState<ViewKey>("applications");
+  const [currentView, setCurrentView] = useHashView();
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [openApplicationId, setOpenApplicationId] = useState<string | null>(null);
   const tracker = useTrackerStore();
