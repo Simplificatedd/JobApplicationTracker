@@ -12,7 +12,6 @@ import {
   PanelTopOpen,
   Plus,
   Settings,
-  Upload,
   X,
 } from "lucide-react";
 import {
@@ -202,17 +201,9 @@ export function AppShell({
   const visibleNavigation = navigationItems.filter(
     (item) => !item.beta || enableBetaAnalytics,
   );
-  const showAddButton = currentView !== "settings";
+  // Document pages have their own Upload button next to the name and version fields.
+  const showAddButton = currentView !== "settings" && currentView !== "resumes" && currentView !== "coverLetters";
   const isApplicationsView = currentView === "applications" || currentView === "archive";
-  const isDocumentLibrary =
-    currentView === "resumes" || currentView === "coverLetters";
-  const addLabel =
-    currentView === "resumes"
-      ? "Upload resume"
-      : currentView === "coverLetters"
-        ? "Upload cover letter"
-        : "Add job";
-  const PrimaryActionIcon = isDocumentLibrary ? Upload : Plus;
   const headerTitlePadding =
     !isTopNavigation && !isNavigationHidden ? "xl:pl-0" : "xl:pl-12";
   const [isMorePanelOpen, setIsMorePanelOpen] = useState(false);
@@ -489,13 +480,13 @@ export function AppShell({
                 ) : null}
                 {showAddButton ? (
                   <button
-                    aria-label={addLabel}
+                    aria-label="Add job"
                     className="inline-flex h-10 min-w-10 items-center justify-center gap-2 rounded-lg bg-primary text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-blue-700 max-md:h-11 max-md:min-w-11 md:px-4"
                     onClick={onPrimaryAction}
                     type="button"
                   >
-                    <PrimaryActionIcon aria-hidden="true" size={18} />
-                    <span className="hidden md:inline">{addLabel}</span>
+                    <Plus aria-hidden="true" size={18} />
+                    <span className="hidden md:inline">Add job</span>
                   </button>
                 ) : null}
               </div>

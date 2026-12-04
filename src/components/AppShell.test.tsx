@@ -104,20 +104,21 @@ describe("AppShell responsive layout", () => {
     expect(toggleClass).not.toMatch(/z-(40|50|\[)/);
   });
 
-  it.each([
-    ["applications", "Add job"],
-    ["resumes", "Upload resume"],
-    ["coverLetters", "Upload cover letter"],
-  ] as const)(
-    "keeps the %s action on the title row as an icon button on phones",
-    (currentView, label) => {
-      const markup = renderShell({ currentView });
+  it("keeps the Add job action on the title row as an icon button on phones", () => {
+    const markup = renderShell({ currentView: "applications" });
 
-      expect(markup).toContain(`aria-label="${label}"`);
-      expect(markup).toContain(`<span class="hidden md:inline">${label}</span>`);
-      expect(markup).not.toContain("w-full items-center justify-end");
-    },
-  );
+    expect(markup).toContain('aria-label="Add job"');
+    expect(markup).toContain('<span class="hidden md:inline">Add job</span>');
+    expect(markup).not.toContain("w-full items-center justify-end");
+  });
+
+  // #323: document pages keep their single Upload button next to the name and version fields.
+  it.each(["resumes", "coverLetters", "settings"] as const)("shows no title-row action on %s", (currentView) => {
+    const markup = renderShell({ currentView });
+
+    expect(markup).not.toContain('aria-label="Add job"');
+    expect(markup).not.toContain(">Upload ");
+  });
 
   it.each(["applications", "settings"] as const)("shows no Workspace label above the %s title (#265)", (currentView) => {
     expect(renderShell({ currentView })).not.toContain(">Workspace<");

@@ -132,16 +132,12 @@ describe("document upload panel on phones", () => {
     expect(markup).toMatch(/<label class="block max-md:hidden" id="[^"]+-version">/);
   });
 
-  it("keeps the file input in the page for the Upload buttons, revealed on keyboard focus", () => {
+  it("shows one Upload button and keeps the native file input hidden (#323)", () => {
     const markup = renderPage();
 
-    expect(markup).toContain(
-      '<label class="block max-md:sr-only max-md:focus-within:not-sr-only">',
-    );
-    expect(markup).toContain('id="resume-upload-file-input"');
-    expect(renderPage({ documentKind: "cover letter" })).toContain(
-      'id="cover-letter-upload-file-input"',
-    );
+    expect(markup).toMatch(/<input accept="[^"]*" class="hidden" type="file"\/>/);
+    expect(countMatches(markup, "</svg>Upload resume</button>")).toBe(1);
+    expect(markup).not.toContain(">File<");
   });
 
   it("gives the phone Upload and name/version buttons 44px targets", () => {
@@ -157,7 +153,7 @@ describe("upload wording (#264)", () => {
   it.each([
     ["resume", "Upload resume"],
     ["cover letter", "Upload cover letter"],
-  ] as const)("names the %s button after the header action", (documentKind, label) => {
+  ] as const)("names the %s upload button", (documentKind, label) => {
     expect(renderPage({ documentKind })).toMatch(new RegExp(`</svg>${label}</button>`));
   });
 

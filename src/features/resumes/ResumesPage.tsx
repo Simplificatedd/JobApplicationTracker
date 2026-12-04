@@ -222,24 +222,16 @@ export function ResumesPage({
   return (
     <div className="space-y-5">
       <section className="surface-panel rounded-lg p-4 sm:p-5">
-        {/* On phones the panel is just Upload plus a toggle for the optional
-            name and version; the file input stays in the page for both
-            Upload buttons and reappears if it receives keyboard focus. */}
-        <div className="grid gap-3 md:grid-cols-[1.2fr_0.9fr_0.9fr_auto]">
-          <Field
-            className="max-md:sr-only max-md:focus-within:not-sr-only"
-            label="File"
-          >
-            <input
-              accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-              aria-describedby={`${uploadDetailsId}-hint`}
-              className="field-control"
-              id={`${isCoverLetter ? "cover-letter" : "resume"}-upload-file-input`}
-              onChange={(event) => handleUpload(event.target.files?.[0])}
-              ref={fileInputRef}
-              type="file"
-            />
-          </Field>
+        {/* One Upload button opens the hidden file input. On phones the panel
+            is just that button plus a toggle for the optional name and version. */}
+        <input
+          accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          className="hidden"
+          onChange={(event) => handleUpload(event.target.files?.[0])}
+          ref={fileInputRef}
+          type="file"
+        />
+        <div className="grid gap-3 md:grid-cols-[1fr_1fr_auto]">
           <Field
             className={showUploadDetails ? "" : "max-md:hidden"}
             id={`${uploadDetailsId}-name`}
@@ -267,6 +259,7 @@ export function ResumesPage({
             />
           </Field>
           <button
+            aria-describedby={`${uploadDetailsId}-hint`}
             className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-blue-700 max-md:h-11 md:self-end"
             data-document-upload
             disabled={isUploading}
