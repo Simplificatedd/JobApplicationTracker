@@ -114,12 +114,13 @@ describe("application detail layout", () => {
   it("shows the status as a phone-only picker in the header", () => {
     const html = renderPanel();
     // The picker sits directly under the header row, outside the scrolling body.
-    const header = /<\/header><label[\s\S]*?<\/label>/.exec(html)?.[0] ?? "";
+    const header = /<\/header><div[\s\S]*?<\/select><\/div>/.exec(html)?.[0] ?? "";
 
-    expect(header).toMatch(/<label class="block border-b border-border px-4 pb-3 sm:px-6 md:hidden"><span class="sr-only">Application status<\/span><select/);
+    // Named by aria-label, not a wrapping <label>, so the name is not "Application status <current status>" (#331).
+    expect(header).toMatch(/<div class="block border-b border-border px-4 pb-3 sm:px-6 md:hidden"><select aria-label="Application status"/);
     expect(header).toMatch(new RegExp(`<option value="${application.status}" selected="">`));
     // Phone-only, so the 44px tap height applies at every width it shows.
-    expect(header).toMatch(/<select class="field-control h-11 /);
+    expect(header).toMatch(/<select aria-label="Application status" class="field-control h-11 /);
     expect(html).toMatch(/<header class="[^"]*max-md:border-b-0"/);
   });
 });
