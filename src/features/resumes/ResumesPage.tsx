@@ -331,7 +331,7 @@ export function ResumesPage({
           {/* relative keeps absolutely positioned descendants, such as sr-only
               labels, inside the scroll box instead of widening the page. */}
           <div className="relative hidden overflow-x-auto xl:block">
-            <table className="min-w-[1120px] table-fixed text-left">
+            <table className="w-full min-w-[1120px] table-fixed text-left">
               <thead className="border-b border-border bg-slate-50 text-xs font-semibold uppercase text-muted">
                 <tr>
                   <Th width="18rem">Display name</Th>
