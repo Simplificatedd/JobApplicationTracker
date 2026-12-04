@@ -37,6 +37,7 @@ import { AppShell } from "../../components/AppShell";
 import { ApplicationsToolbar } from "./ApplicationsToolbar";
 import { useVisibleViewportStyle } from "../../hooks/useVisibleViewport";
 import { SettingsPage } from "../settings/SettingsPage";
+import { ResumesPage } from "../resumes/ResumesPage";
 import { DEFAULT_USER_SETTINGS } from "../../lib/domain";
 import type { ReminderNotification } from "../../lib/reminders";
 import type { Assessment } from "../../types/application";
@@ -411,6 +412,16 @@ it("keeps the date dialog open and returns nothing when Save is pressed with an 
   expect(text(tree)).toContain("A follow-up date is required");
   expect(getOpenDialog()).toBe(request);
   expect(settled).toBe(false);
+});
+it("clears the document file input as soon as a file is picked, so the same file can be picked again", () => {
+  const onUploadResume = vi.fn().mockRejectedValue(new Error("Network error"));
+  const tree = render(() => ResumesPage({ applications: [], getResumeFile: vi.fn(), onDeleteResume: vi.fn(), onUpdateResume: vi.fn(), onUploadResume, resumes: [] }));
+  const input = elements(tree).find(e => e.type === "input" && e.props.type === "file")!;
+  const file = { name: "resume.pdf" };
+  const event = { currentTarget: { value: "C:\\fakepath\\resume.pdf" }, target: { files: [file] } };
+  call(input.props.onChange, event);
+  expect(onUploadResume).toHaveBeenCalledWith(file, expect.anything(), false);
+  expect(event.currentTarget.value).toBe("");
 });
 it("opens a full-screen notifications panel on phones and marks reminders opened", () => {
   const props = bellProps(); const tree = openBell(props, true);

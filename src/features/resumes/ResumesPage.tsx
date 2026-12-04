@@ -156,9 +156,6 @@ export function ResumesPage({
       setPendingDuplicate(null);
       setDisplayName("");
       setVersionLabel("");
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
-      }
 
       setUploadMessage(`${documentLabel} uploaded.`);
     } catch (error) {
@@ -170,9 +167,6 @@ export function ResumesPage({
 
   function cancelDuplicateUpload() {
     setPendingDuplicate(null);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
   }
 
   async function confirmDelete(resume: ResumeMetadata) {
@@ -227,7 +221,11 @@ export function ResumesPage({
         <input
           accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
           className="hidden"
-          onChange={(event) => handleUpload(event.target.files?.[0])}
+          onChange={(event) => {
+            void handleUpload(event.target.files?.[0]);
+            // Clear right away so picking the same file again (say, after a failed upload) fires change.
+            event.currentTarget.value = "";
+          }}
           ref={fileInputRef}
           type="file"
         />
