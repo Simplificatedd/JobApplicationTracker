@@ -75,7 +75,9 @@ export interface ApplicationFilters {
   salary: PresenceFilter;
   source: string;
   // Several statuses can be picked; an empty list shows every status (#319).
-  status: ApplicationStatus[];
+  // A new key, not "status": older versions read "status" as one status and
+  // would treat a list as a filter that matches nothing.
+  statuses: ApplicationStatus[];
   updatedAt: UpdatedAtFilter;
   workMode: WorkMode | "";
 }
@@ -107,7 +109,7 @@ export const DEFAULT_APPLICATION_FILTERS: ApplicationFilters = {
   roleStartDate: "",
   salary: "",
   source: "",
-  status: [],
+  statuses: [],
   updatedAt: "",
   workMode: "",
 };
@@ -185,7 +187,7 @@ export function applyApplicationFilters(
       return false;
     }
 
-    if (filters.status.length > 0 && !filters.status.includes(application.status)) {
+    if (filters.statuses.length > 0 && !filters.statuses.includes(application.status)) {
       return false;
     }
 
@@ -362,18 +364,20 @@ export function applyApplicationFilters(
 }
 
 export function normalizeApplicationFilters(
-  filters: Partial<ApplicationFilters> | null | undefined,
+  filters: (Partial<ApplicationFilters> & { status?: unknown }) | null | undefined,
 ): ApplicationFilters {
+  // Filters saved before #319 hold one status under "status". Drop that key so
+  // it is not saved again alongside "statuses".
+  const { status: legacyStatus, ...rest } = filters ?? {};
+  const statuses: unknown[] = Array.isArray(rest.statuses) ? rest.statuses : legacyStatus ? [legacyStatus] : [];
   return {
     ...DEFAULT_APPLICATION_FILTERS,
-    ...filters,
-    // Filters saved before #319 hold one status as a string.
-    status: (Array.isArray(filters?.status) ? filters.status : filters?.status ? [filters.status] : [])
-      .filter((status): status is ApplicationStatus => APPLICATION_STATUSES.includes(status as ApplicationStatus)),
+    ...rest,
+    statuses: statuses.filter((status): status is ApplicationStatus => APPLICATION_STATUSES.includes(status as ApplicationStatus)),
     interviewType:
-      filters?.interviewType &&
-      normalizeInterviewType(filters.interviewType) !== "online-assessment"
-        ? normalizeInterviewType(filters.interviewType)
+      rest.interviewType &&
+      normalizeInterviewType(rest.interviewType) !== "online-assessment"
+        ? normalizeInterviewType(rest.interviewType)
         : "",
   };
 }
@@ -606,7 +610,7 @@ export function countActiveFilters(
     filters.coverLetterVersion,
     filters.dateApplied,
     filters.offerDeadline,
-    filters.status.length > 0,
+    filters.statuses.length > 0,
     filters.followUp,
     filters.followUpPromptDays,
     filters.interview,
@@ -637,7 +641,7 @@ export const FILTER_LABELS: Record<keyof ApplicationFilters, string> = {
   jobType: "Job type",
   workMode: "Work mode",
   updatedAt: "Last updated",
-  status: "Status",
+  statuses: "Status",
   followUp: "Follow-up",
   interview: "Scheduled stage",
   jobDescription: "Job description",
@@ -691,12 +695,12 @@ export interface ActiveFilterChip {
 export function getActiveFilterChips(filters: ApplicationFilters): ActiveFilterChip[] {
   const chips: ActiveFilterChip[] = [];
   for (const key of Object.keys(FILTER_LABELS) as (keyof ApplicationFilters)[]) {
-    if (key === "status") {
-      for (const status of filters.status) {
+    if (key === "statuses") {
+      for (const status of filters.statuses) {
         chips.push({
           id: `status:${status}`,
-          label: `${FILTER_LABELS.status}: ${status}`,
-          remove: { status: filters.status.filter((item) => item !== status) },
+          label: `${FILTER_LABELS.statuses}: ${status}`,
+          remove: { statuses: filters.statuses.filter((item) => item !== status) },
         });
       }
       continue;

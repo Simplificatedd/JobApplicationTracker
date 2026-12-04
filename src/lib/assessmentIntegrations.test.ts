@@ -268,7 +268,7 @@ describe("assessment analytics and statuses", () => {
     expect(
       applyApplicationFilters([online, app], {
         ...DEFAULT_APPLICATION_FILTERS,
-        status: [online.status],
+        statuses: [online.status],
       }),
     ).toEqual([online]);
     expect(derivePipelineByStatus([online])).toContainEqual({

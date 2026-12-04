@@ -162,10 +162,10 @@ describe("parseBackupFile", () => {
   });
 
   it("accepts a saved status filter as a list, and as the single status older backups hold (#319)", async () => {
-    for (const status of [["Offered", "Rejected"], "Offered"]) {
+    for (const filters of [{ ...DEFAULT_APPLICATION_FILTERS, statuses: ["Offered", "Rejected"] }, { ...DEFAULT_APPLICATION_FILTERS, status: "Offered" }]) {
       const tablePreferences = {
         columnWidths: {},
-        filters: { ...DEFAULT_APPLICATION_FILTERS, status },
+        filters,
         needsAttentionOnly: false,
         searchQuery: "",
         sort: DEFAULT_SORT_STATE,

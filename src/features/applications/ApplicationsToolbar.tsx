@@ -529,16 +529,16 @@ function StatusFilter({
   onFilterChange?: (filters: Partial<ApplicationFilters>) => void;
   showLabel?: boolean;
 }) {
-  const picked = currentFilters.status;
+  const picked = currentFilters.statuses;
   // The inline dropdown picks one status; several picked in the Filters dialog show as a count.
   return (
     <FilterSelect
       showLabel={showLabel}
       icon={SlidersHorizontal}
-      label={FILTER_LABELS.status}
+      label={FILTER_LABELS.statuses}
       onChange={(value) =>
         onFilterChange?.({
-          status: value ? [value as ApplicationStatus] : [],
+          statuses: value ? [value as ApplicationStatus] : [],
         })
       }
       value={picked.length > 1 ? "several" : picked[0] ?? ""}
@@ -566,18 +566,18 @@ function StatusChecklist({
 }) {
   return (
     <fieldset className="min-w-0 sm:col-span-2">
-      <legend className="mb-1 block text-xs font-medium text-muted">{FILTER_LABELS.status}</legend>
+      <legend className="mb-1 block text-xs font-medium text-muted">{FILTER_LABELS.statuses}</legend>
       <div className="grid gap-x-3 gap-y-1 sm:grid-cols-2">
         {APPLICATION_STATUSES.map((status) => (
           <label className="flex min-h-9 min-w-0 items-center gap-2 text-sm text-foreground max-md:min-h-11" key={status}>
             <input
-              checked={currentFilters.status.includes(status)}
+              checked={currentFilters.statuses.includes(status)}
               className="h-4 w-4 shrink-0 rounded border-border text-primary"
               onChange={(event) =>
                 onFilterChange?.({
                   // Keep the statuses in their usual order whatever order they're ticked in.
-                  status: APPLICATION_STATUSES.filter((item) =>
-                    item === status ? event.target.checked : currentFilters.status.includes(item),
+                  statuses: APPLICATION_STATUSES.filter((item) =>
+                    item === status ? event.target.checked : currentFilters.statuses.includes(item),
                   ),
                 })
               }

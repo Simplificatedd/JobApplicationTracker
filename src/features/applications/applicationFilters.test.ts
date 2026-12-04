@@ -64,7 +64,7 @@ describe("application company and location filters", () => {
         ...DEFAULT_APPLICATION_FILTERS,
         company: "Example Company",
         location: "Tokyo",
-        status: ["Awaiting Response"],
+        statuses: ["Awaiting Response"],
       }),
     ).toEqual([applications[1]]);
   });
@@ -97,28 +97,38 @@ describe("application company and location filters", () => {
   });
 
   it("reads a status filter saved before #319 as a one-item list and drops unknown statuses", () => {
-    const legacy = (status: unknown) => normalizeApplicationFilters({ status } as never).status;
+    const legacy = (status: unknown) => normalizeApplicationFilters({ status } as never).statuses;
     expect(legacy("Offered")).toEqual(["Offered"]);
     expect(legacy("")).toEqual([]);
     expect(legacy(undefined)).toEqual([]);
-    expect(legacy(["Offered", "Nope", "Rejected"])).toEqual(["Offered", "Rejected"]);
+    expect(normalizeApplicationFilters({ statuses: ["Offered", "Nope" as never, "Rejected"] }).statuses).toEqual(["Offered", "Rejected"]);
+  });
+
+  it("saves no \"status\" key, so older versions see no status filter (#319)", () => {
+    const saved = normalizeApplicationFilters({ status: "Offered", statuses: [] } as never);
+
+    // Older versions read only "status" (one status, "" for none) and would treat
+    // any list there as a filter that matches nothing.
+    expect("status" in saved).toBe(false);
+    expect("status" in DEFAULT_APPLICATION_FILTERS).toBe(false);
+    expect(saved.statuses).toEqual([]);
   });
 
   it("shows applications in any of the picked statuses (#319)", () => {
     const awaiting = { ...applications[0], status: "Awaiting Response" as const };
     const offered = { ...applications[0], id: "offered", status: "Offered" as const };
     const rejected = { ...applications[0], id: "rejected", status: "Rejected" as const };
-    expect(applyApplicationFilters([awaiting, offered, rejected], { ...DEFAULT_APPLICATION_FILTERS, status: ["Offered", "Rejected"] }))
+    expect(applyApplicationFilters([awaiting, offered, rejected], { ...DEFAULT_APPLICATION_FILTERS, statuses: ["Offered", "Rejected"] }))
       .toEqual([offered, rejected]);
-    expect(countActiveFilters({ ...DEFAULT_APPLICATION_FILTERS, status: [] }, false)).toBe(0);
-    expect(countActiveFilters({ ...DEFAULT_APPLICATION_FILTERS, status: ["Offered", "Rejected"] }, false)).toBe(1);
+    expect(countActiveFilters({ ...DEFAULT_APPLICATION_FILTERS, statuses: [] }, false)).toBe(0);
+    expect(countActiveFilters({ ...DEFAULT_APPLICATION_FILTERS, statuses: ["Offered", "Rejected"] }, false)).toBe(1);
   });
 
   it("builds one readable chip per active filter value, each removing only its own value (#320)", () => {
     const chips = getActiveFilterChips({
       ...DEFAULT_APPLICATION_FILTERS,
       company: "Acme",
-      status: ["Offered", "Rejected"],
+      statuses: ["Offered", "Rejected"],
       updatedAt: "7_days",
       salary: "blank",
       interviewType: "technical-interview",
@@ -132,7 +142,7 @@ describe("application company and location filters", () => {
       "Stage type: Technical",
       "Salary / Pay: Blank",
     ]);
-    expect(chips.find((chip) => chip.label === "Status: Offered")?.remove).toEqual({ status: ["Rejected"] });
+    expect(chips.find((chip) => chip.label === "Status: Offered")?.remove).toEqual({ statuses: ["Rejected"] });
     expect(chips.find((chip) => chip.label === "Company: Acme")?.remove).toEqual({ company: "" });
     expect(getActiveFilterChips(DEFAULT_APPLICATION_FILTERS)).toEqual([]);
   });

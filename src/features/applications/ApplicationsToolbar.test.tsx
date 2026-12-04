@@ -143,10 +143,10 @@ describe("Filters dialog labels (#258)", () => {
   });
 
   it("offers All statuses inline and shows several picked statuses as a count (#319)", () => {
-    const toolbar = (status: ApplicationFilters["status"]) => renderToStaticMarkup(
+    const toolbar = (statuses: ApplicationFilters["statuses"]) => renderToStaticMarkup(
       <ApplicationsToolbar
         companyOptions={[]}
-        filters={{ ...DEFAULT_APPLICATION_FILTERS, status }}
+        filters={{ ...DEFAULT_APPLICATION_FILTERS, statuses }}
         locationOptions={[]}
         needsAttentionOnly={false}
         searchQuery=""
@@ -182,7 +182,7 @@ describe("Filters dialog labels (#258)", () => {
 
 describe("Filters dialog layout (#258)", () => {
   const common = ["Company", "Location", "Applied date", "Job type", "Work mode", "Last updated"];
-  const commonKeys = ["company", "location", "dateApplied", "jobType", "workMode", "updatedAt", "status"];
+  const commonKeys = ["company", "location", "dateApplied", "jobType", "workMode", "updatedAt", "statuses"];
   const moreSection = (markup: string) => markup.slice(markup.indexOf("<details"), markup.indexOf("</details>"));
   const isOpen = (markup: string) => /<details class="[^"]*" open="">/.test(markup);
 
@@ -197,7 +197,7 @@ describe("Filters dialog layout (#258)", () => {
   });
 
   it("shows Status as a checkbox list before More filters, ticked for each picked status (#319)", () => {
-    const markup = renderFiltersModal({ status: ["Offered", "Rejected"] });
+    const markup = renderFiltersModal({ statuses: ["Offered", "Rejected"] });
     const beforeMore = markup.slice(0, markup.indexOf("<details"));
     const statusList = beforeMore.slice(beforeMore.indexOf("<fieldset"), beforeMore.indexOf("</fieldset>"));
     const boxes = [...statusList.matchAll(/<input([^>]*type="checkbox"[^>]*)\/><span class="truncate">([^<]+)<\/span>/g)]
@@ -214,7 +214,7 @@ describe("Filters dialog layout (#258)", () => {
     expect(isOpen(renderFiltersModal({ company: "Acme" }, true))).toBe(false);
 
     for (const key of Object.keys(DEFAULT_APPLICATION_FILTERS) as (keyof ApplicationFilters)[]) {
-      const value = key === "status" ? ["Offered"] : "x";
+      const value = key === "statuses" ? ["Offered"] : "x";
       expect(isOpen(renderFiltersModal({ [key]: value })), key).toBe(!commonKeys.includes(key));
     }
   });
