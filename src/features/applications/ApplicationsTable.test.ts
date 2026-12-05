@@ -33,6 +33,7 @@ import {
   DEFAULT_COLUMN_WIDTHS,
   getBaseWidthForDisplayedWidth,
   getPinnedScrollPadding,
+  shrinkColumnWidthsToViewport,
   stretchColumnWidthsToViewport,
 } from "./ApplicationsTable";
 
@@ -49,7 +50,7 @@ const visibleColumns = APPLICATION_TABLE_COLUMNS.filter(
 const total = (widths: Record<string, number>) =>
   visibleColumns.reduce((sum, column) => sum + widths[column.id], 0);
 
-function renderTable(viewportWidth: number, columnWidths = DEFAULT_COLUMN_WIDTHS) {
+function renderTable(viewportWidth: number, columnWidths = DEFAULT_COLUMN_WIDTHS, enableDraggableColumnWidths = true) {
   host.viewportWidth = viewportWidth;
   const onColumnWidthsChange = vi.fn();
   const tree = ApplicationsTable({
@@ -57,7 +58,7 @@ function renderTable(viewportWidth: number, columnWidths = DEFAULT_COLUMN_WIDTHS
     columnWidths,
     coverLetters: [],
     enableDeleteActiveApplications: false,
-    enableDraggableColumnWidths: true,
+    enableDraggableColumnWidths,
     onArchiveApplication: vi.fn(),
     onColumnWidthsChange,
     onDeleteApplication: vi.fn(),
@@ -86,11 +87,38 @@ describe("stretchColumnWidthsToViewport", () => {
     const stretched = stretchColumnWidthsToViewport(visibleColumns, DEFAULT_COLUMN_WIDTHS, 1566);
 
     expect(total(stretched)).toBe(1566);
-    expect(total(DEFAULT_COLUMN_WIDTHS)).toBe(1455);
+    expect(total(DEFAULT_COLUMN_WIDTHS)).toBe(1487);
   });
 
   it("leaves widths alone when the viewport is narrower than the table", () => {
     expect(stretchColumnWidthsToViewport(visibleColumns, DEFAULT_COLUMN_WIDTHS, 926)).toEqual(DEFAULT_COLUMN_WIDTHS);
+  });
+});
+
+describe("shrinkColumnWidthsToViewport (#316)", () => {
+  it("shrinks the default columns to fit a wide-enough screen without cutting below a minimum", () => {
+    const shrunk = shrinkColumnWidthsToViewport(visibleColumns, DEFAULT_COLUMN_WIDTHS, 1300);
+
+    expect(total(shrunk)).toBeLessThanOrEqual(1300);
+    expect(total(shrunk)).toBeGreaterThan(1290);
+    for (const column of visibleColumns) expect(shrunk[column.id]).toBeGreaterThanOrEqual(column.minWidth);
+  });
+
+  it("keeps widths that already fit, and stops at the minimums so a narrow screen scrolls", () => {
+    expect(shrinkColumnWidthsToViewport(visibleColumns, DEFAULT_COLUMN_WIDTHS, 1600)).toEqual(DEFAULT_COLUMN_WIDTHS);
+    expect(shrinkColumnWidthsToViewport(visibleColumns, DEFAULT_COLUMN_WIDTHS, 0)).toEqual(DEFAULT_COLUMN_WIDTHS);
+    const squeezed = shrinkColumnWidthsToViewport(visibleColumns, DEFAULT_COLUMN_WIDTHS, 911);
+    for (const column of visibleColumns) expect(squeezed[column.id]).toBe(column.minWidth);
+  });
+
+  it("raises a width saved below today's minimum, so a saved Scheduled width doesn't cut the time", () => {
+    const saved = { ...DEFAULT_COLUMN_WIDTHS, interviewDateTime: 190 };
+    expect(shrinkColumnWidthsToViewport(visibleColumns, saved, 1600).interviewDateTime).toBe(222);
+  });
+
+  it("shrinks the table to the screen only when columns can't be dragged", () => {
+    expect(renderTable(1300, DEFAULT_COLUMN_WIDTHS, false).colWidths.reduce((a, b) => a + b)).toBe(1300);
+    expect(renderTable(1300).colWidths.reduce((a, b) => a + b)).toBe(total(DEFAULT_COLUMN_WIDTHS));
   });
 });
 

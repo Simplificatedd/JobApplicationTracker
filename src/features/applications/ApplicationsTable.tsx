@@ -95,6 +95,9 @@ export type ApplicationColumnId =
   | "updatedAt"
   | "actions";
 
+// A default column's minWidth is the narrowest it can be with its header and
+// usual value still whole (a status, a date and time). Below the sum of those,
+// the table scrolls instead of cutting values (#316).
 export const APPLICATION_TABLE_COLUMNS: Array<{
   canHide: boolean;
   id: ApplicationColumnId;
@@ -108,7 +111,7 @@ export const APPLICATION_TABLE_COLUMNS: Array<{
     id: "jobTitle",
     key: "jobTitle",
     label: "Job Title",
-    minWidth: 96,
+    minWidth: 180,
     width: 260,
   },
   {
@@ -124,7 +127,7 @@ export const APPLICATION_TABLE_COLUMNS: Array<{
     id: "company",
     key: "company",
     label: "Company",
-    minWidth: 72,
+    minWidth: 110,
     width: 160,
   },
   {
@@ -172,7 +175,7 @@ export const APPLICATION_TABLE_COLUMNS: Array<{
     id: "status",
     key: "status",
     label: "Status",
-    minWidth: 88,
+    minWidth: 178,
     width: 180,
   },
   {
@@ -212,7 +215,7 @@ export const APPLICATION_TABLE_COLUMNS: Array<{
     id: "followUp",
     key: "followUp",
     label: "Follow-up",
-    minWidth: 84,
+    minWidth: 134,
     width: 150,
   },
   {
@@ -236,8 +239,8 @@ export const APPLICATION_TABLE_COLUMNS: Array<{
     id: "interviewDateTime",
     key: "interviewDateTime",
     label: "Scheduled",
-    minWidth: 104,
-    width: 190,
+    minWidth: 222,
+    width: 222,
   },
   {
     canHide: true,
@@ -260,7 +263,7 @@ export const APPLICATION_TABLE_COLUMNS: Array<{
     id: "resume",
     key: "resume",
     label: "Resume",
-    minWidth: 72,
+    minWidth: 110,
     width: 150,
   },
   {
@@ -268,7 +271,7 @@ export const APPLICATION_TABLE_COLUMNS: Array<{
     id: "contacts",
     key: "contacts",
     label: "Contacts",
-    minWidth: 56,
+    minWidth: 102,
     width: 115,
   },
   {
@@ -300,14 +303,14 @@ export const APPLICATION_TABLE_COLUMNS: Array<{
     id: "updatedAt",
     key: "updatedAt",
     label: "Updated",
-    minWidth: 88,
+    minWidth: 106,
     width: 150,
   },
   {
     canHide: false,
     id: "actions",
     label: "Actions",
-    minWidth: 56,
+    minWidth: 82,
     width: 100,
   },
 ];
@@ -371,9 +374,17 @@ export function ApplicationsTable({
       !column.canHide || visibleApplicationColumns.includes(column.id),
   );
   const visibleColumnIds = visibleColumns.map((column) => column.id);
+  // Without drag-resizing, columns also shrink to fit the screen (#316). With
+  // it, the user's widths are kept and the table scrolls instead.
   const columnWidths = stretchColumnWidthsToViewport(
     visibleColumns,
-    baseColumnWidths,
+    enableDraggableColumnWidths
+      ? baseColumnWidths
+      : shrinkColumnWidthsToViewport(
+          visibleColumns,
+          baseColumnWidths,
+          tableViewportWidth,
+        ),
     tableViewportWidth,
   );
   const tableWidth = visibleColumns.reduce(
@@ -778,6 +789,55 @@ export function stretchColumnWidthsToViewport(
   });
 
   return stretchedWidths;
+}
+
+// Scales columns down to fit the viewport, keeping their proportions. A column
+// that would drop below its minimum stays there and the rest share the room.
+// A width saved below today's minimum is raised to it first.
+export function shrinkColumnWidthsToViewport(
+  visibleColumns: typeof APPLICATION_TABLE_COLUMNS,
+  savedWidths: Record<ApplicationColumnId, number>,
+  viewportWidth: number,
+) {
+  const columnWidths = { ...savedWidths };
+  visibleColumns.forEach((column) => {
+    columnWidths[column.id] = Math.max(column.minWidth, columnWidths[column.id]);
+  });
+  const shrunkWidths = { ...columnWidths };
+  let flexible = visibleColumns;
+
+  while (viewportWidth > 0 && flexible.length > 0) {
+    const fixedWidth = visibleColumns
+      .filter((column) => !flexible.includes(column))
+      .reduce((width, column) => width + shrunkWidths[column.id], 0);
+    const flexibleWidth = flexible.reduce(
+      (width, column) => width + columnWidths[column.id],
+      0,
+    );
+    const scale = (viewportWidth - fixedWidth) / flexibleWidth;
+
+    if (scale >= 1) {
+      break;
+    }
+
+    const atMinimum = flexible.filter(
+      (column) => columnWidths[column.id] * scale <= column.minWidth,
+    );
+    flexible.forEach((column) => {
+      shrunkWidths[column.id] = Math.max(
+        column.minWidth,
+        Math.floor(columnWidths[column.id] * scale),
+      );
+    });
+
+    if (atMinimum.length === 0) {
+      break;
+    }
+
+    flexible = flexible.filter((column) => !atMinimum.includes(column));
+  }
+
+  return shrunkWidths;
 }
 
 // Inverse of stretchColumnWidthsToViewport for one column: the base width that
