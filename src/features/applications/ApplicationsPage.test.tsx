@@ -8,6 +8,7 @@ import { ApplicationDetailPanel } from "./ApplicationDetailPanel";
 import { ApplicationsPage } from "./ApplicationsPage";
 import { ApplicationsToolbar } from "./ApplicationsToolbar";
 import { ApplicationsTable, DEFAULT_COLUMN_WIDTHS } from "./ApplicationsTable";
+import { getNotice, showNotice } from "../../components/AppNotice";
 import {
   DEFAULT_APPLICATION_FILTERS,
   DEFAULT_SORT_STATE,
@@ -504,6 +505,39 @@ it("resets only column widths from the toolbar when resizing is enabled", () => 
 
   const disabled = mountPage({ settings: { ...DEFAULT_USER_SETTINGS, enableDraggableColumnWidths: false } });
   expect(toolbar(disabled.render()).onResetColumnWidths).toBeUndefined();
+});
+
+describe("archive and restore notices (#318)", () => {
+  it("says what was archived with an Undo that restores it, and says what was restored", async () => {
+    vi.stubGlobal("CSS", { escape: (value: string) => value });
+    vi.stubGlobal("document", { querySelectorAll: () => [] });
+    const archiveApplication = vi.fn().mockResolvedValue({ ok: true, value: undefined });
+    const restoreApplication = vi.fn().mockResolvedValue({ ok: true, value: undefined });
+    const page = mountPage({ archiveApplication, restoreApplication });
+    const table = () => page.render().props.children.find((child: ReactElement) => child?.type === ApplicationsTable).props as ComponentProps<typeof ApplicationsTable>;
+
+    await table().onArchiveApplication!(titleMatch.id);
+    expect(getNotice()?.message).toBe(`Archived “${titleMatch.jobTitle}”.`);
+    expect(getNotice()?.action?.label).toBe("Undo");
+    await getNotice()?.action?.onClick();
+    expect(restoreApplication).toHaveBeenCalledWith(titleMatch.id);
+
+    await table().onRestoreApplication!(titleMatch.id);
+    expect(getNotice()).toMatchObject({ message: `Restored “${titleMatch.jobTitle}”.`, action: undefined });
+    vi.unstubAllGlobals();
+  });
+
+  it("shows nothing when archiving fails", async () => {
+    vi.stubGlobal("CSS", { escape: (value: string) => value });
+    vi.stubGlobal("document", { querySelectorAll: () => [] });
+    showNotice("Earlier notice.");
+    const page = mountPage({ archiveApplication: vi.fn().mockResolvedValue({ ok: false, error: "Offline" }) });
+    const table = page.render().props.children.find((child: ReactElement) => child?.type === ApplicationsTable).props as ComponentProps<typeof ApplicationsTable>;
+
+    await table.onArchiveApplication!(titleMatch.id);
+    expect(getNotice()?.message).toBe("Earlier notice.");
+    vi.unstubAllGlobals();
+  });
 });
 
 describe("applications page on phones", () => {

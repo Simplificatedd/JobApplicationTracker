@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { AlertTriangle, Loader2, RefreshCw } from "lucide-react";
 import { AppDialogs } from "./components/AppDialogs";
+import { AppNotice } from "./components/AppNotice";
 import { AppShell, type ViewKey } from "./components/AppShell";
 import { LinkifiedText } from "./components/LinkifiedText";
 import { AddApplicationModal } from "./features/applications/AddApplicationModal";
@@ -112,6 +113,7 @@ export function App() {
         />
       ) : null}
       <AppDialogs />
+      <AppNotice />
     </AppShell>
   );
 }

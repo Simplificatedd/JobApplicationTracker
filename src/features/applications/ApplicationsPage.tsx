@@ -24,6 +24,7 @@ import {
 } from "./applicationFilters";
 import { searchApplications } from "./applicationSearch";
 import { countApplicationSummary } from "./applicationSummary";
+import { showNotice } from "../../components/AppNotice";
 import { firstVisible } from "../../components/NativeModal";
 import { keepFocusAfterRemoval } from "../../lib/keepFocusAfterRemoval";
 import { DEFAULT_VISIBLE_APPLICATION_COLUMNS } from "../../lib/domain";
@@ -345,6 +346,28 @@ export function ApplicationsPage({
   }
   const deleteAndCloseApplication = closeAfter(deleteApplication);
 
+  // Archived and restored jobs leave the current list, so say what happened (#318).
+  async function archiveWithNotice(id: string) {
+    const title = applications.find((application) => application.id === id)?.jobTitle;
+    const result = await archiveApplication(id);
+    if (result.ok) {
+      showNotice(`Archived “${title}”.`, {
+        label: "Undo",
+        onClick: async () => {
+          const undone = await restoreApplication(id);
+          if (!undone.ok) showNotice(undone.error);
+        },
+      });
+    }
+    return result;
+  }
+  async function restoreWithNotice(id: string) {
+    const title = applications.find((application) => application.id === id)?.jobTitle;
+    const result = await restoreApplication(id);
+    if (result.ok) showNotice(`Restored “${title}”.`);
+    return result;
+  }
+
   // Archive, restore and delete can remove the row whose menu had focus. Move
   // focus to the neighbouring row's menu (or the search box) instead of <body>.
   function keepRowFocus(action: (id: string) => Promise<MutationResult>) {
@@ -553,7 +576,7 @@ export function ApplicationsPage({
         enableDeleteActiveApplications={enableDeleteActiveApplications}
         markArchivedApplications={showsArchivedInActiveView}
         onPreviewResume={previewResume}
-        onArchiveApplication={keepRowFocus(archiveApplication)}
+        onArchiveApplication={keepRowFocus(archiveWithNotice)}
         onDeleteApplication={keepRowFocus(deleteAndCloseApplication)}
         onOpenApplication={setSelectedApplicationId}
         onOpenContacts={(id) => {
@@ -561,7 +584,7 @@ export function ApplicationsPage({
           setContactsApplicationId(id);
         }}
         onColumnWidthsChange={setColumnWidths}
-        onRestoreApplication={keepRowFocus(restoreApplication)}
+        onRestoreApplication={keepRowFocus(restoreWithNotice)}
         onSortChange={(column) => setSort((current) => nextSort(current, column))}
         onUpdateApplication={updateApplication}
         resumes={resumes}
@@ -599,10 +622,10 @@ export function ApplicationsPage({
           )}
           enableDeleteActiveApplications={enableDeleteActiveApplications}
           onAddInterview={addInterview}
-          onArchive={closeAfter(archiveApplication)}
+          onArchive={closeAfter(archiveWithNotice)}
           onClose={() => setSelectedApplicationId(null)}
           onDelete={deleteAndCloseApplication}
-          onRestore={closeAfter(restoreApplication)}
+          onRestore={closeAfter(restoreWithNotice)}
           onDeleteInterview={deleteInterview}
           onDownloadCoverLetter={downloadCoverLetter}
           onDownloadResume={downloadResume}
