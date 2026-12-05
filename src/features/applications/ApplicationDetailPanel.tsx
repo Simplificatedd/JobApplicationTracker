@@ -1,3 +1,4 @@
+import { DateTimeInput } from "../../components/DateTimeInput";
 import { toDateTimeLocal as toDisplayDateTimeLocal } from "../../lib/dateTime";
 import {
   Archive,
@@ -1178,12 +1179,8 @@ function EditForm({
         </Field>
         {draft.status === "Offered" ? (
           <Field label="Offer deadline">
-            <input
-              className="field-control"
-              onChange={(event) =>
-                updateDraft("offerDeadline", event.target.value)
-              }
-              type="datetime-local"
+            <DateTimeInput
+              onChange={(value) => updateDraft("offerDeadline", value)}
               value={draft.offerDeadline}
             />
           </Field>

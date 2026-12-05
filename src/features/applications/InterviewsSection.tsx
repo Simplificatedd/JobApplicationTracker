@@ -1,3 +1,4 @@
+import { DateTimeInput } from "../../components/DateTimeInput";
 import { toDateTimeLocal as toDisplayDateTimeLocal } from "../../lib/dateTime";
 import { confirmAction } from "../../components/AppDialogs";
 import { ArrowRightLeft, ExternalLink, Pencil, Plus, Trash2, X } from "lucide-react";
@@ -479,10 +480,8 @@ function InterviewForm({
           <p className="mt-1 text-xs text-muted">How this step takes place.</p>
         </Field>
         <Field label="Scheduled date/time">
-          <input
-            className="field-control"
-            onChange={(event) => update("dateTime", event.target.value)}
-            type="datetime-local"
+          <DateTimeInput
+            onChange={(value) => update("dateTime", value)}
             value={draft.dateTime}
           />
         </Field>

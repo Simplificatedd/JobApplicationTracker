@@ -1,3 +1,4 @@
+import { DateTimeInput } from "../../components/DateTimeInput";
 import { displayTimeZone, wallTimeIn } from "../../lib/dateTime";
 import { useId, useState } from "react";
 import {
@@ -77,11 +78,10 @@ export function InterviewDeadlineFields({
           Invitation received at
         </label>
         <div className="flex gap-2">
-          <input
+          <DateTimeInput
             className="field-control min-w-0"
             id={receivedAtId}
-            onChange={(event) => updateReceivedAt(event.target.value)}
-            type="datetime-local"
+            onChange={updateReceivedAt}
             value={receivedAt}
           />
           <button
@@ -99,12 +99,7 @@ export function InterviewDeadlineFields({
         <span className="mb-1.5 block text-sm font-medium text-foreground">
           Deadline
         </span>
-        <input
-          className="field-control"
-          onChange={(event) => updateDeadline(event.target.value)}
-          type="datetime-local"
-          value={deadline}
-        />
+        <DateTimeInput onChange={updateDeadline} value={deadline} />
       </label>
 
       <div className={fullWidthClassName}>

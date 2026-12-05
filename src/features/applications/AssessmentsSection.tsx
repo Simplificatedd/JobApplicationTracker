@@ -12,6 +12,7 @@ import {
   type AssessmentActions,
 } from "../../lib/assessments";
 import { getInlineEditorState, type InlineEditorState } from "../../lib/editIntent";
+import { DateTimeInput } from "../../components/DateTimeInput";
 import { toDateTimeLocal, withLocalOffset } from "../../lib/dateTime";
 import { formatDateTime } from "../../lib/format";
 import { getInterviewTypeLabel } from "../../lib/constants";
@@ -297,21 +298,17 @@ export function AssessmentsSection({
                 </label>
                 {fixedTime ? (
                   <Field label="Scheduled start">
-                    <input
-                      className="field-control"
-                      type="datetime-local"
+                    <DateTimeInput
                       value={draft.scheduledStart ?? ""}
-                      onChange={(e) => update("scheduledStart", e.target.value)}
+                      onChange={(value) => update("scheduledStart", value)}
                     />
                   </Field>
                 ) : null}
                 {draft.progress === "submitted" || draft.submittedAt ? (
                   <Field label="Submitted at">
-                    <input
-                      className="field-control"
-                      type="datetime-local"
+                    <DateTimeInput
                       value={draft.submittedAt ?? ""}
-                      onChange={(e) => update("submittedAt", e.target.value)}
+                      onChange={(value) => update("submittedAt", value)}
                     />
                   </Field>
                 ) : null}

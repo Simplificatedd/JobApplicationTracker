@@ -1,3 +1,4 @@
+import { DateTimeInput } from "../../components/DateTimeInput";
 import { confirmAction } from "../../components/AppDialogs";
 import { MapPin, Upload, X } from "lucide-react";
 import { useState } from "react";
@@ -583,12 +584,8 @@ export function AddApplicationModal({
 
               {form.status === "Offered" ? (
                 <Field label="Offer deadline">
-                  <input
-                    className="field-control"
-                    onChange={(event) =>
-                      updateForm("offerDeadline", event.target.value)
-                    }
-                    type="datetime-local"
+                  <DateTimeInput
+                    onChange={(value) => updateForm("offerDeadline", value)}
                     value={form.offerDeadline}
                   />
                 </Field>
@@ -638,12 +635,8 @@ export function AddApplicationModal({
                   </Field>
 
                   <Field label="Scheduled date/time">
-                    <input
-                      className="field-control"
-                      onChange={(event) =>
-                        updateForm("interviewDateTime", event.target.value)
-                      }
-                      type="datetime-local"
+                    <DateTimeInput
+                      onChange={(value) => updateForm("interviewDateTime", value)}
                       value={form.interviewDateTime}
                     />
                   </Field>
