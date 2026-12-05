@@ -73,9 +73,10 @@ describe.each(["UTC", "Asia/Singapore", "America/Los_Angeles"])("date display in
   it("keeps formatting timestamps in the viewer's time zone", async () => {
     const { formatDate, formatDateTime, formatDeadline, formatUpdatedAt } = await loadFormatIn(zone);
     const instant = {
-      UTC: ["04 Nov 2026", "04 Nov 2026, 06:30 pm", "05 Nov 2026, 06:30 am"],
+      // A time entered in another zone also shows its entered clock time (#401).
+      UTC: ["04 Nov 2026", "04 Nov 2026, 06:30 pm", "05 Nov 2026, 06:30 am (02:30 pm GMT+8)"],
       "Asia/Singapore": ["05 Nov 2026", "05 Nov 2026, 02:30 am", "05 Nov 2026, 02:30 pm"],
-      "America/Los_Angeles": ["04 Nov 2026", "04 Nov 2026, 10:30 am", "04 Nov 2026, 10:30 pm"],
+      "America/Los_Angeles": ["04 Nov 2026", "04 Nov 2026, 10:30 am", "04 Nov 2026, 10:30 pm (05 Nov 2026, 02:30 pm GMT+8)"],
     }[zone]!;
     expect(formatDate("2026-11-04T18:30:00.000Z")).toBe(instant[0]);
     expect(formatUpdatedAt("2026-11-04T18:30:00.000Z")).toBe(instant[1]);
@@ -83,5 +84,15 @@ describe.each(["UTC", "Asia/Singapore", "America/Los_Angeles"])("date display in
     // A saved local date and time without an offset stays as entered.
     expect(formatDateTime("2026-11-05T14:30")).toBe("05 Nov 2026, 02:30 pm");
     expect(formatDeadline("2026-11-05T14:30")).toBe("05 Nov 2026, 02:30 pm");
+  });
+});
+
+describe("times entered in another zone (#401)", () => {
+  it("shows a Singapore interview in Vietnam time with its Singapore clock time", async () => {
+    const { formatDateTime } = await loadFormatIn("Asia/Ho_Chi_Minh");
+    expect(formatDateTime("2026-12-10T14:00+08:00")).toBe("10 Dec 2026, 01:00 pm (02:00 pm GMT+8)");
+    expect(formatDateTime("2026-12-10T14:00+07:00")).toBe("10 Dec 2026, 02:00 pm");
+    expect(formatDateTime("2026-12-10T00:30+08:00")).toBe("09 Dec 2026, 11:30 pm (10 Dec 2026, 12:30 am GMT+8)");
+    expect(formatDateTime("2026-12-10T14:00+05:30")).toBe("10 Dec 2026, 03:30 pm (02:00 pm GMT+5:30)");
   });
 });
