@@ -1667,7 +1667,7 @@ export function useTrackerStore(): TrackerStore {
           new Set([
             ...keepDismissedIdsForExistingJobs(
               currentState.dismissedNotificationIds,
-              cloudStorageAdapter.getCurrentSnapshot().applications,
+              await cloudStorageAdapter.listApplications(),
             ),
             id,
           ]),

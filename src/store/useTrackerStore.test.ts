@@ -66,7 +66,7 @@ const storage = vi.hoisted(() => ({
   getNotificationState: vi.fn(), saveNotificationState: vi.fn(),
   getAnalyticsSettings: vi.fn(), saveAnalyticsSettings: vi.fn(),
   getTablePreferences: vi.fn(), saveTablePreferences: vi.fn(), exportSnapshot: vi.fn(), getCurrentSnapshot: vi.fn(),
-  getApplication: vi.fn(), listInterviews: vi.fn(), listAssessments: vi.fn(), listResumeMetadata: vi.fn(),
+  getApplication: vi.fn(), listApplications: vi.fn(), listInterviews: vi.fn(), listAssessments: vi.fn(), listResumeMetadata: vi.fn(),
   listCoverLetterMetadata: vi.fn(), listContacts: vi.fn(), deleteApplication: vi.fn(),
   importSnapshot: vi.fn(), getResumeFile: vi.fn(),
   getDocumentCleanupWarning: vi.fn(), subscribeDocumentCleanupWarning: vi.fn(),
@@ -517,6 +517,7 @@ describe("store with two independent revision-aware cloud adapters", () => {
     storage.commitMutation.mockImplementation(b.commitMutation);
     storage.getCurrentSnapshot.mockImplementation(b.getCurrentSnapshot);
     storage.getApplication.mockImplementation(b.getApplication);
+    storage.listApplications.mockImplementation(b.listApplications);
     storage.listInterviews.mockImplementation(b.listInterviews);
     storage.listAssessments.mockImplementation(b.listAssessments);
     storage.listResumeMetadata.mockImplementation(b.listResumeMetadata);
