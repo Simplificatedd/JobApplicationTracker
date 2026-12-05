@@ -36,10 +36,14 @@ import {
   countActiveFilters,
   DEFAULT_APPLICATION_FILTERS,
   DEFAULT_SORT_STATE,
+  FILTER_LABELS,
+  FILTER_OPTIONS,
+  PRESENCE_FILTER_OPTIONS,
   type ApplicationFilters,
   type SortState,
 } from "./applicationFilters";
 import type {
+  ApplicationStatus,
   InterviewType,
   JobType,
   Priority,
@@ -525,25 +529,65 @@ function StatusFilter({
   onFilterChange?: (filters: Partial<ApplicationFilters>) => void;
   showLabel?: boolean;
 }) {
+  const picked = currentFilters.statuses;
+  // The inline dropdown picks one status; several picked in the Filters dialog show as a count.
   return (
     <FilterSelect
       showLabel={showLabel}
       icon={SlidersHorizontal}
-      label="Status"
+      label={FILTER_LABELS.statuses}
       onChange={(value) =>
         onFilterChange?.({
-          status: value as ApplicationFilters["status"],
+          statuses: value ? [value as ApplicationStatus] : [],
         })
       }
-      value={currentFilters.status}
+      value={picked.length > 1 ? "several" : picked[0] ?? ""}
     >
-      <option value="">Status</option>
+      <option value="">All statuses</option>
+      {picked.length > 1 ? (
+        <option disabled hidden value="several">{`${picked.length} statuses`}</option>
+      ) : null}
       {APPLICATION_STATUSES.map((status) => (
         <option key={status} value={status}>
           {status}
         </option>
       ))}
     </FilterSelect>
+  );
+}
+
+// Status is the most used filter, so the dialog shows it first and lets several be picked (#319).
+function StatusChecklist({
+  currentFilters,
+  onFilterChange,
+}: {
+  currentFilters: ApplicationFilters;
+  onFilterChange?: (filters: Partial<ApplicationFilters>) => void;
+}) {
+  return (
+    <fieldset className="min-w-0 sm:col-span-2">
+      <legend className="mb-1 block text-xs font-medium text-muted">{FILTER_LABELS.statuses}</legend>
+      <div className="grid gap-x-3 gap-y-1 sm:grid-cols-2">
+        {APPLICATION_STATUSES.map((status) => (
+          <label className="flex min-h-9 min-w-0 items-center gap-2 text-sm text-foreground max-md:min-h-11" key={status}>
+            <input
+              checked={currentFilters.statuses.includes(status)}
+              className="h-4 w-4 shrink-0 rounded border-border text-primary"
+              onChange={(event) =>
+                onFilterChange?.({
+                  // Keep the statuses in their usual order whatever order they're ticked in.
+                  statuses: APPLICATION_STATUSES.filter((item) =>
+                    item === status ? event.target.checked : currentFilters.statuses.includes(item),
+                  ),
+                })
+              }
+              type="checkbox"
+            />
+            <span className="truncate">{status}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }
 
@@ -560,7 +604,7 @@ function FollowUpFilter({
     <FilterSelect
       showLabel={showLabel}
       icon={ClipboardCheck}
-      label="Follow-up"
+      label={FILTER_LABELS.followUp}
       onChange={(value) =>
         onFilterChange?.({
           followUp: value as ApplicationFilters["followUp"],
@@ -568,9 +612,12 @@ function FollowUpFilter({
       }
       value={currentFilters.followUp}
     >
-      <option value="">Follow-up</option>
-      <option value="needed">Needed</option>
-      <option value="optional">Optional</option>
+      <option value="">{FILTER_LABELS.followUp}</option>
+      {FILTER_OPTIONS.followUp.map((option) => (
+        <option key={option.value} value={option.value}>
+          {option.label}
+        </option>
+      ))}
     </FilterSelect>
   );
 }
@@ -588,7 +635,7 @@ function InterviewDateFilter({
     <FilterSelect
       showLabel={showLabel}
       icon={CalendarDays}
-      label="Scheduled stage"
+      label={FILTER_LABELS.interview}
       onChange={(value) =>
         onFilterChange?.({
           interview: value as ApplicationFilters["interview"],
@@ -596,16 +643,18 @@ function InterviewDateFilter({
       }
       value={currentFilters.interview}
     >
-      <option value="">Scheduled stage</option>
-      <option value="scheduled">Scheduled</option>
-      <option value="unscheduled">Not scheduled</option>
+      <option value="">{FILTER_LABELS.interview}</option>
+      {FILTER_OPTIONS.interview.map((option) => (
+        <option key={option.value} value={option.value}>
+          {option.label}
+        </option>
+      ))}
     </FilterSelect>
   );
 }
 
 // The filters inside the More filters disclosure.
 const MORE_FILTER_KEYS: (keyof ApplicationFilters)[] = [
-  "status",
   "followUp",
   "interview",
   "jobDescription",
@@ -687,14 +736,19 @@ export function MoreFiltersModal({
             <span className="truncate">Needs attention</span>
           </label>
 
+          <StatusChecklist
+            currentFilters={currentFilters}
+            onFilterChange={onFilterChange}
+          />
+
           <FilterSelect
             showLabel
             icon={SlidersHorizontal}
-            label="Company"
+            label={FILTER_LABELS.company}
             onChange={(value) => onFilterChange?.({ company: value })}
             value={currentFilters.company}
           >
-            <option value="">Company</option>
+            <option value="">{FILTER_LABELS.company}</option>
             {companyOptions.map((company) => (
               <option key={company} value={company}>
                 {company}
@@ -705,11 +759,11 @@ export function MoreFiltersModal({
           <FilterSelect
             showLabel
             icon={MapPin}
-            label="Location"
+            label={FILTER_LABELS.location}
             onChange={(value) => onFilterChange?.({ location: value })}
             value={currentFilters.location}
           >
-            <option value="">Location</option>
+            <option value="">{FILTER_LABELS.location}</option>
             {locationOptions.map((location) => (
               <option key={location} value={location}>
                 {location}
@@ -719,7 +773,7 @@ export function MoreFiltersModal({
 
           <PresenceFilterSelect
             showLabel
-            label="Applied date"
+            label={FILTER_LABELS.dateApplied}
             onChange={(value) =>
               onFilterChange?.({
                 dateApplied: value as ApplicationFilters["dateApplied"],
@@ -731,40 +785,41 @@ export function MoreFiltersModal({
           <FilterSelect
             showLabel
             icon={SlidersHorizontal}
-            label="Job type"
+            label={FILTER_LABELS.jobType}
             onChange={(value) =>
               onFilterChange?.({ jobType: value as JobType | "" })
             }
             value={currentFilters.jobType}
           >
-            <option value="">Job type</option>
-            <option value="internship">Internship</option>
-            <option value="part-time">Part-time</option>
-            <option value="full-time">Full-time</option>
-            <option value="contract">Contract</option>
-            <option value="other">Other</option>
+            <option value="">{FILTER_LABELS.jobType}</option>
+            {FILTER_OPTIONS.jobType.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
           </FilterSelect>
 
           <FilterSelect
             showLabel
             icon={SlidersHorizontal}
-            label="Work mode"
+            label={FILTER_LABELS.workMode}
             onChange={(value) =>
               onFilterChange?.({ workMode: value as WorkMode | "" })
             }
             value={currentFilters.workMode}
           >
-            <option value="">Work mode</option>
-            <option value="remote">Remote</option>
-            <option value="hybrid">Hybrid</option>
-            <option value="onsite">Onsite</option>
-            <option value="unknown">Unknown</option>
+            <option value="">{FILTER_LABELS.workMode}</option>
+            {FILTER_OPTIONS.workMode.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
           </FilterSelect>
 
           <FilterSelect
             showLabel
             icon={CalendarDays}
-            label="Last updated"
+            label={FILTER_LABELS.updatedAt}
             onChange={(value) =>
               onFilterChange?.({
                 updatedAt: value as ApplicationFilters["updatedAt"],
@@ -772,10 +827,12 @@ export function MoreFiltersModal({
             }
             value={currentFilters.updatedAt}
           >
-            <option value="">Last updated</option>
-            <option value="today">Today</option>
-            <option value="7_days">Past 7 days</option>
-            <option value="30_days">Past 30 days</option>
+            <option value="">{FILTER_LABELS.updatedAt}</option>
+            {FILTER_OPTIONS.updatedAt.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
           </FilterSelect>
 
           {/* Open on arrival when a filter inside is already active; the
@@ -793,12 +850,6 @@ export function MoreFiltersModal({
               />
             </summary>
             <div className="mt-2 grid gap-3 sm:grid-cols-2">
-              <StatusFilter
-                showLabel
-                currentFilters={currentFilters}
-                onFilterChange={onFilterChange}
-              />
-
               <FollowUpFilter
                 showLabel
                 currentFilters={currentFilters}
@@ -813,7 +864,7 @@ export function MoreFiltersModal({
 
               <PresenceFilterSelect
                 showLabel
-                label="Job description"
+                label={FILTER_LABELS.jobDescription}
                 onChange={(value) =>
                   onFilterChange?.({
                     jobDescription: value as ApplicationFilters["jobDescription"],
@@ -824,7 +875,7 @@ export function MoreFiltersModal({
 
               <PresenceFilterSelect
                 showLabel
-                label="Application URL"
+                label={FILTER_LABELS.applicationUrl}
                 onChange={(value) =>
                   onFilterChange?.({
                     applicationUrl: value as ApplicationFilters["applicationUrl"],
@@ -836,7 +887,7 @@ export function MoreFiltersModal({
               <FilterSelect
                 showLabel
                 icon={CalendarDays}
-                label="Offer deadline"
+                label={FILTER_LABELS.offerDeadline}
                 onChange={(value) =>
                   onFilterChange?.({
                     offerDeadline: value as ApplicationFilters["offerDeadline"],
@@ -844,16 +895,17 @@ export function MoreFiltersModal({
                 }
                 value={currentFilters.offerDeadline}
               >
-                <option value="">Offer deadline</option>
-                <option value="scheduled">Scheduled</option>
-                <option value="blank">Blank</option>
-                <option value="overdue">Overdue</option>
-                <option value="upcoming">Next 7 days</option>
+                <option value="">{FILTER_LABELS.offerDeadline}</option>
+                {FILTER_OPTIONS.offerDeadline.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
               </FilterSelect>
 
               <PresenceFilterSelect
                 showLabel
-                label="Role start date"
+                label={FILTER_LABELS.roleStartDate}
                 onChange={(value) =>
                   onFilterChange?.({
                     roleStartDate: value as ApplicationFilters["roleStartDate"],
@@ -864,7 +916,7 @@ export function MoreFiltersModal({
 
               <PresenceFilterSelect
                 showLabel
-                label="Role end date"
+                label={FILTER_LABELS.roleEndDate}
                 onChange={(value) =>
                   onFilterChange?.({
                     roleEndDate: value as ApplicationFilters["roleEndDate"],
@@ -876,7 +928,7 @@ export function MoreFiltersModal({
               <FilterSelect
                 showLabel
                 icon={SlidersHorizontal}
-                label="Follow-up auto-reset"
+                label={FILTER_LABELS.followUpPromptDays}
                 onChange={(value) =>
                   onFilterChange?.({
                     followUpPromptDays: value as ApplicationFilters["followUpPromptDays"],
@@ -884,18 +936,18 @@ export function MoreFiltersModal({
                 }
                 value={currentFilters.followUpPromptDays}
               >
-                <option value="">Follow-up auto-reset</option>
-                <option value="off">Off</option>
-                <option value="1">1 day</option>
-                <option value="3">3 days</option>
-                <option value="7">7 days</option>
-                <option value="14_plus">14+ days</option>
+                <option value="">{FILTER_LABELS.followUpPromptDays}</option>
+                {FILTER_OPTIONS.followUpPromptDays.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
               </FilterSelect>
 
               <FilterSelect
                 showLabel
                 icon={SlidersHorizontal}
-                label="Round"
+                label={FILTER_LABELS.interviewRound}
                 onChange={(value) =>
                   onFilterChange?.({
                     interviewRound: value as ApplicationFilters["interviewRound"],
@@ -903,16 +955,18 @@ export function MoreFiltersModal({
                 }
                 value={currentFilters.interviewRound}
               >
-                <option value="">Round</option>
-                <option value="1">Round 1</option>
-                <option value="2">Round 2</option>
-                <option value="3_plus">Round 3+</option>
+                <option value="">{FILTER_LABELS.interviewRound}</option>
+                {FILTER_OPTIONS.interviewRound.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
               </FilterSelect>
 
               <FilterSelect
                 showLabel
                 icon={SlidersHorizontal}
-                label="Stage type"
+                label={FILTER_LABELS.interviewType}
                 onChange={(value) =>
                   onFilterChange?.({
                     interviewType: value as InterviewType | "",
@@ -920,7 +974,7 @@ export function MoreFiltersModal({
                 }
                 value={currentFilters.interviewType}
               >
-                <option value="">Stage type</option>
+                <option value="">{FILTER_LABELS.interviewType}</option>
                 {currentFilters.interviewType &&
                 !INTERVIEW_TYPE_OPTIONS.some(
                   (option) => option.value === currentFilters.interviewType,
@@ -939,7 +993,7 @@ export function MoreFiltersModal({
               <FilterSelect
                 showLabel
                 icon={FileText}
-                label="Resume"
+                label={FILTER_LABELS.resume}
                 onChange={(value) =>
                   onFilterChange?.({
                     resume: value as ApplicationFilters["resume"],
@@ -947,15 +1001,18 @@ export function MoreFiltersModal({
                 }
                 value={currentFilters.resume}
               >
-                <option value="">Resume</option>
-                <option value="assigned">Assigned</option>
-                <option value="unassigned">Unassigned</option>
+                <option value="">{FILTER_LABELS.resume}</option>
+                {FILTER_OPTIONS.resume.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
               </FilterSelect>
 
               <FilterSelect
                 showLabel
                 icon={SlidersHorizontal}
-                label="Contacts"
+                label={FILTER_LABELS.contacts}
                 onChange={(value) =>
                   onFilterChange?.({
                     contacts: value as ApplicationFilters["contacts"],
@@ -963,14 +1020,17 @@ export function MoreFiltersModal({
                 }
                 value={currentFilters.contacts}
               >
-                <option value="">Contacts</option>
-                <option value="linked">Linked</option>
-                <option value="none">None</option>
+                <option value="">{FILTER_LABELS.contacts}</option>
+                {FILTER_OPTIONS.contacts.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
               </FilterSelect>
 
               <PresenceFilterSelect
                 showLabel
-                label="Cover letter"
+                label={FILTER_LABELS.coverLetterVersion}
                 onChange={(value) =>
                   onFilterChange?.({
                     coverLetterVersion:
@@ -982,7 +1042,7 @@ export function MoreFiltersModal({
 
               <PresenceFilterSelect
                 showLabel
-                label="Salary / Pay"
+                label={FILTER_LABELS.salary}
                 onChange={(value) =>
                   onFilterChange?.({
                     salary: value as ApplicationFilters["salary"],
@@ -993,7 +1053,7 @@ export function MoreFiltersModal({
 
               <PresenceFilterSelect
                 showLabel
-                label="Notes"
+                label={FILTER_LABELS.notes}
                 onChange={(value) =>
                   onFilterChange?.({
                     notes: value as ApplicationFilters["notes"],
@@ -1005,11 +1065,11 @@ export function MoreFiltersModal({
               <FilterSelect
                 showLabel
                 icon={SlidersHorizontal}
-                label="Source"
+                label={FILTER_LABELS.source}
                 onChange={(value) => onFilterChange?.({ source: value })}
                 value={currentFilters.source}
               >
-                <option value="">Source</option>
+                <option value="">{FILTER_LABELS.source}</option>
                 {APPLICATION_SOURCES.map((source) => (
                   <option key={source} value={source}>
                     {source}
@@ -1020,16 +1080,18 @@ export function MoreFiltersModal({
               <FilterSelect
                 showLabel
                 icon={SlidersHorizontal}
-                label="Priority"
+                label={FILTER_LABELS.priority}
                 onChange={(value) =>
                   onFilterChange?.({ priority: value as Priority | "" })
                 }
                 value={currentFilters.priority}
               >
-                <option value="">Priority</option>
-                <option value="low">Low</option>
-                <option value="medium">Medium</option>
-                <option value="high">High</option>
+                <option value="">{FILTER_LABELS.priority}</option>
+                {FILTER_OPTIONS.priority.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
               </FilterSelect>
             </div>
           </details>
@@ -1078,8 +1140,11 @@ function PresenceFilterSelect({
       value={value}
     >
       <option value="">{label}</option>
-      <option value="filled">Has value</option>
-      <option value="blank">Blank</option>
+      {PRESENCE_FILTER_OPTIONS.map((option) => (
+        <option key={option.value} value={option.value}>
+          {option.label}
+        </option>
+      ))}
     </FilterSelect>
   );
 }

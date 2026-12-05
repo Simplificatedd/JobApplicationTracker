@@ -962,7 +962,8 @@ function isTablePreferences(value: unknown) {
     Object.values(value.columnWidths).every(
       (width) => typeof width === "number" && Number.isFinite(width) && width >= 0,
     ) &&
-    Object.values(value.filters).every((filter) => typeof filter === "string") &&
+    // Status is a list of statuses since #319; older backups hold one string.
+    Object.values(value.filters).every((filter) => typeof filter === "string" || isStringArray(filter)) &&
     typeof value.needsAttentionOnly === "boolean" &&
     (value.includeArchived === undefined ||
       typeof value.includeArchived === "boolean") &&

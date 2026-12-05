@@ -9,7 +9,9 @@ import type {
   WorkMode,
 } from "../../types/application";
 import type { UserSettings } from "../../types/settings";
+import { getInterviewTypeLabel } from "../../lib/constants";
 import { parseDateValue } from "../../lib/dateTime";
+import { APPLICATION_STATUSES } from "../../lib/domain";
 import { normalizeInterviewType } from "../../lib/interviews";
 import { deriveApplicationNotifications } from "../../lib/reminders";
 
@@ -72,7 +74,10 @@ export interface ApplicationFilters {
   roleStartDate: PresenceFilter;
   salary: PresenceFilter;
   source: string;
-  status: ApplicationStatus | "";
+  // Several statuses can be picked; an empty list shows every status (#319).
+  // A new key, not "status": older versions read "status" as one status and
+  // would treat a list as a filter that matches nothing.
+  statuses: ApplicationStatus[];
   updatedAt: UpdatedAtFilter;
   workMode: WorkMode | "";
 }
@@ -104,7 +109,7 @@ export const DEFAULT_APPLICATION_FILTERS: ApplicationFilters = {
   roleStartDate: "",
   salary: "",
   source: "",
-  status: "",
+  statuses: [],
   updatedAt: "",
   workMode: "",
 };
@@ -182,7 +187,7 @@ export function applyApplicationFilters(
       return false;
     }
 
-    if (filters.status && application.status !== filters.status) {
+    if (filters.statuses.length > 0 && !filters.statuses.includes(application.status)) {
       return false;
     }
 
@@ -359,15 +364,20 @@ export function applyApplicationFilters(
 }
 
 export function normalizeApplicationFilters(
-  filters: Partial<ApplicationFilters> | null | undefined,
+  filters: (Partial<ApplicationFilters> & { status?: unknown }) | null | undefined,
 ): ApplicationFilters {
+  // Filters saved before #319 hold one status under "status". Drop that key so
+  // it is not saved again alongside "statuses".
+  const { status: legacyStatus, ...rest } = filters ?? {};
+  const statuses: unknown[] = Array.isArray(rest.statuses) ? rest.statuses : legacyStatus ? [legacyStatus] : [];
   return {
     ...DEFAULT_APPLICATION_FILTERS,
-    ...filters,
+    ...rest,
+    statuses: statuses.filter((status): status is ApplicationStatus => APPLICATION_STATUSES.includes(status as ApplicationStatus)),
     interviewType:
-      filters?.interviewType &&
-      normalizeInterviewType(filters.interviewType) !== "online-assessment"
-        ? normalizeInterviewType(filters.interviewType)
+      rest.interviewType &&
+      normalizeInterviewType(rest.interviewType) !== "online-assessment"
+        ? normalizeInterviewType(rest.interviewType)
         : "",
   };
 }
@@ -600,7 +610,7 @@ export function countActiveFilters(
     filters.coverLetterVersion,
     filters.dateApplied,
     filters.offerDeadline,
-    filters.status,
+    filters.statuses.length > 0,
     filters.followUp,
     filters.followUpPromptDays,
     filters.interview,
@@ -620,4 +630,90 @@ export function countActiveFilters(
     filters.workMode,
     needsAttentionOnly,
   ].filter(Boolean).length;
+}
+
+// Filter names and option labels, shared by the Filters dialog and the active
+// filter chips (#320) so the two never disagree. Keys follow the dialog order.
+export const FILTER_LABELS: Record<keyof ApplicationFilters, string> = {
+  company: "Company",
+  location: "Location",
+  dateApplied: "Applied date",
+  jobType: "Job type",
+  workMode: "Work mode",
+  updatedAt: "Last updated",
+  statuses: "Status",
+  followUp: "Follow-up",
+  interview: "Scheduled stage",
+  jobDescription: "Job description",
+  applicationUrl: "Application URL",
+  offerDeadline: "Offer deadline",
+  roleStartDate: "Role start date",
+  roleEndDate: "Role end date",
+  followUpPromptDays: "Follow-up auto-reset",
+  interviewRound: "Round",
+  interviewType: "Stage type",
+  resume: "Resume",
+  contacts: "Contacts",
+  coverLetterVersion: "Cover letter",
+  salary: "Salary / Pay",
+  notes: "Notes",
+  source: "Source",
+  priority: "Priority",
+};
+
+export const PRESENCE_FILTER_OPTIONS: ReadonlyArray<{ value: string; label: string }> = [
+  { value: "filled", label: "Has value" },
+  { value: "blank", label: "Blank" },
+];
+
+export const FILTER_OPTIONS = {
+  followUp: [{ value: "needed", label: "Needed" }, { value: "optional", label: "Optional" }],
+  interview: [{ value: "scheduled", label: "Scheduled" }, { value: "unscheduled", label: "Not scheduled" }],
+  jobType: [{ value: "internship", label: "Internship" }, { value: "part-time", label: "Part-time" }, { value: "full-time", label: "Full-time" }, { value: "contract", label: "Contract" }, { value: "other", label: "Other" }],
+  workMode: [{ value: "remote", label: "Remote" }, { value: "hybrid", label: "Hybrid" }, { value: "onsite", label: "Onsite" }, { value: "unknown", label: "Unknown" }],
+  updatedAt: [{ value: "today", label: "Today" }, { value: "7_days", label: "Past 7 days" }, { value: "30_days", label: "Past 30 days" }],
+  offerDeadline: [{ value: "scheduled", label: "Scheduled" }, { value: "blank", label: "Blank" }, { value: "overdue", label: "Overdue" }, { value: "upcoming", label: "Next 7 days" }],
+  followUpPromptDays: [{ value: "off", label: "Off" }, { value: "1", label: "1 day" }, { value: "3", label: "3 days" }, { value: "7", label: "7 days" }, { value: "14_plus", label: "14+ days" }],
+  interviewRound: [{ value: "1", label: "Round 1" }, { value: "2", label: "Round 2" }, { value: "3_plus", label: "Round 3+" }],
+  resume: [{ value: "assigned", label: "Assigned" }, { value: "unassigned", label: "Unassigned" }],
+  contacts: [{ value: "linked", label: "Linked" }, { value: "none", label: "None" }],
+  priority: [{ value: "low", label: "Low" }, { value: "medium", label: "Medium" }, { value: "high", label: "High" }],
+} satisfies Partial<Record<keyof ApplicationFilters, ReadonlyArray<{ value: string; label: string }>>>;
+
+const PRESENCE_FILTER_KEYS = new Set<keyof ApplicationFilters>([
+  "applicationUrl", "coverLetterVersion", "dateApplied", "jobDescription", "notes", "roleEndDate", "roleStartDate", "salary",
+]);
+
+export interface ActiveFilterChip {
+  id: string;
+  label: string;
+  // The filter change that removes only this chip's value.
+  remove: Partial<ApplicationFilters>;
+}
+
+// One chip per active filter value; each picked status gets its own chip.
+export function getActiveFilterChips(filters: ApplicationFilters): ActiveFilterChip[] {
+  const chips: ActiveFilterChip[] = [];
+  for (const key of Object.keys(FILTER_LABELS) as (keyof ApplicationFilters)[]) {
+    if (key === "statuses") {
+      for (const status of filters.statuses) {
+        chips.push({
+          id: `status:${status}`,
+          label: `${FILTER_LABELS.statuses}: ${status}`,
+          remove: { statuses: filters.statuses.filter((item) => item !== status) },
+        });
+      }
+      continue;
+    }
+    const value = filters[key] as string;
+    if (!value) continue;
+    const options: ReadonlyArray<{ value: string; label: string }> | undefined = PRESENCE_FILTER_KEYS.has(key)
+      ? PRESENCE_FILTER_OPTIONS
+      : FILTER_OPTIONS[key as keyof typeof FILTER_OPTIONS];
+    const valueLabel = key === "interviewType"
+      ? getInterviewTypeLabel(value as InterviewType)
+      : options?.find((option) => option.value === value)?.label ?? value;
+    chips.push({ id: key, label: `${FILTER_LABELS[key]}: ${valueLabel}`, remove: { [key]: DEFAULT_APPLICATION_FILTERS[key] } });
+  }
+  return chips;
 }
