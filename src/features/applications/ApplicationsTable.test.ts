@@ -111,9 +111,10 @@ describe("shrinkColumnWidthsToViewport (#316)", () => {
     for (const column of visibleColumns) expect(squeezed[column.id]).toBe(column.minWidth);
   });
 
-  it("raises a width saved below today's minimum, so a saved Scheduled width doesn't cut the time", () => {
+  it("raises a width saved below today's minimum, with or without dragging, so a saved Scheduled width doesn't cut the time", () => {
     const saved = { ...DEFAULT_COLUMN_WIDTHS, interviewDateTime: 190 };
-    expect(shrinkColumnWidthsToViewport(visibleColumns, saved, 1600).interviewDateTime).toBe(222);
+    expect(renderTable(0, saved).colWidths.reduce((a, b) => a + b)).toBe(total(DEFAULT_COLUMN_WIDTHS));
+    expect(renderTable(0, saved, false).colWidths.reduce((a, b) => a + b)).toBe(total(DEFAULT_COLUMN_WIDTHS));
   });
 
   it("shrinks the table to the screen only when columns can't be dragged", () => {

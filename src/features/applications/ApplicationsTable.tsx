@@ -352,11 +352,18 @@ export function ApplicationsTable({
   workingResumeId,
 }: ApplicationsTableProps) {
   // Actions can't be resized, so a width saved before #308 is ignored here,
-  // where showing, dragging and resetting all read it.
+  // where showing, dragging and resetting all read it. A width saved below
+  // today's minimum is raised to it, so old widths don't cut values (#316).
   const savedColumnWidths = {
     ...storedColumnWidths,
     actions: DEFAULT_COLUMN_WIDTHS.actions,
   };
+  APPLICATION_TABLE_COLUMNS.forEach((column) => {
+    savedColumnWidths[column.id] = Math.max(
+      column.minWidth,
+      savedColumnWidths[column.id],
+    );
+  });
   const [tableViewportWidth, setTableViewportWidth] = useState(0);
   // Widths shown while dragging; they are saved once the pointer is released.
   const [draftColumnWidths, setDraftColumnWidths] =
@@ -793,16 +800,11 @@ export function stretchColumnWidthsToViewport(
 
 // Scales columns down to fit the viewport, keeping their proportions. A column
 // that would drop below its minimum stays there and the rest share the room.
-// A width saved below today's minimum is raised to it first.
 export function shrinkColumnWidthsToViewport(
   visibleColumns: typeof APPLICATION_TABLE_COLUMNS,
-  savedWidths: Record<ApplicationColumnId, number>,
+  columnWidths: Record<ApplicationColumnId, number>,
   viewportWidth: number,
 ) {
-  const columnWidths = { ...savedWidths };
-  visibleColumns.forEach((column) => {
-    columnWidths[column.id] = Math.max(column.minWidth, columnWidths[column.id]);
-  });
   const shrunkWidths = { ...columnWidths };
   let flexible = visibleColumns;
 
