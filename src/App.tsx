@@ -17,12 +17,15 @@ import { useTrackerStore } from "./store/useTrackerStore";
 import { useHashView } from "./hooks/useHashView";
 import { useReminderClock } from "./hooks/useReminderClock";
 import { getCloudSnapshotSizeWarning } from "./storage/snapshotSize";
+import { setDisplayTimeZone } from "./lib/dateTime";
 
 export function App() {
   const [currentView, setCurrentView] = useHashView();
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [openApplicationId, setOpenApplicationId] = useState<string | null>(null);
   const tracker = useTrackerStore();
+  // Set before anything below renders a time; setting it again is harmless.
+  setDisplayTimeZone(tracker.settings.timeZone);
   const now = useReminderClock();
   const sizeWarning = getCloudSnapshotSizeWarning(tracker.trackerDataBytes);
   const notifications = useMemo(

@@ -12,7 +12,7 @@ import {
   type AssessmentActions,
 } from "../../lib/assessments";
 import { getInlineEditorState, type InlineEditorState } from "../../lib/editIntent";
-import { withLocalOffset } from "../../lib/dateTime";
+import { toDateTimeLocal, withLocalOffset } from "../../lib/dateTime";
 import { formatDateTime } from "../../lib/format";
 import { getInterviewTypeLabel } from "../../lib/constants";
 import { getSafeHttpUrl } from "../../lib/urls";
@@ -579,13 +579,8 @@ function Detail({ label, value }: { label: string; value?: string }) {
 function dateLabel(value?: string) {
   return value ? formatDateTime(value) : undefined;
 }
-function toLocal(value?: string) {
-  if (!value) return "";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
+// Shown in the display time zone (#401).
+const toLocal = toDateTimeLocal;
 export function assessmentDraftToInput(
   draft: AssessmentInput,
   original?: Assessment,

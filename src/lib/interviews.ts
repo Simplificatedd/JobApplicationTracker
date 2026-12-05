@@ -1,5 +1,5 @@
 import { createId } from "./domain";
-import { toDateTimeLocal } from "./dateTime";
+import { parseDateValue, toDateTimeLocal } from "./dateTime";
 import type {
   Application,
   DeadlineEntryMode,
@@ -208,7 +208,7 @@ export function calculateDeadlineFromDuration(
   amount: number,
   unit: "hours" | "days",
 ) {
-  const receivedDate = new Date(receivedAt);
+  const receivedDate = parseDateValue(receivedAt) ?? new Date(Number.NaN);
 
   if (
     !receivedAt ||

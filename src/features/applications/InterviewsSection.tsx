@@ -1,3 +1,4 @@
+import { toDateTimeLocal as toDisplayDateTimeLocal } from "../../lib/dateTime";
 import { confirmAction } from "../../components/AppDialogs";
 import { ArrowRightLeft, ExternalLink, Pencil, Plus, Trash2, X } from "lucide-react";
 import { type Dispatch, type SetStateAction, useEffect, useId, useState } from "react";
@@ -652,21 +653,8 @@ function formatOptionalDateTime(value?: string) {
   return value ? formatDateTime(value) : undefined;
 }
 
+// Shown in the display time zone (#401); unreadable text is shown as saved.
 function toDateTimeLocal(value?: string) {
-  if (!value) {
-    return "";
-  }
-
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return value.slice(0, 16);
-  }
-
-  const pad = (part: number) => String(part).padStart(2, "0");
-
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(
-    date.getDate(),
-  )}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  return value ? toDisplayDateTimeLocal(value) || value.slice(0, 16) : "";
 }
 
