@@ -95,6 +95,9 @@ export type ApplicationColumnId =
   | "updatedAt"
   | "actions";
 
+// A default column's minWidth is the narrowest it can be with its header and
+// usual value still whole (a status, a date and time). Below the sum of those,
+// the table scrolls instead of cutting values (#316).
 export const APPLICATION_TABLE_COLUMNS: Array<{
   canHide: boolean;
   id: ApplicationColumnId;
@@ -108,7 +111,7 @@ export const APPLICATION_TABLE_COLUMNS: Array<{
     id: "jobTitle",
     key: "jobTitle",
     label: "Job Title",
-    minWidth: 96,
+    minWidth: 180,
     width: 260,
   },
   {
@@ -124,7 +127,7 @@ export const APPLICATION_TABLE_COLUMNS: Array<{
     id: "company",
     key: "company",
     label: "Company",
-    minWidth: 72,
+    minWidth: 110,
     width: 160,
   },
   {
@@ -172,7 +175,7 @@ export const APPLICATION_TABLE_COLUMNS: Array<{
     id: "status",
     key: "status",
     label: "Status",
-    minWidth: 88,
+    minWidth: 178,
     width: 180,
   },
   {
@@ -212,7 +215,7 @@ export const APPLICATION_TABLE_COLUMNS: Array<{
     id: "followUp",
     key: "followUp",
     label: "Follow-up",
-    minWidth: 84,
+    minWidth: 134,
     width: 150,
   },
   {
@@ -235,9 +238,9 @@ export const APPLICATION_TABLE_COLUMNS: Array<{
     canHide: true,
     id: "interviewDateTime",
     key: "interviewDateTime",
-    label: "Scheduled Date/Time",
-    minWidth: 104,
-    width: 190,
+    label: "Scheduled",
+    minWidth: 222,
+    width: 222,
   },
   {
     canHide: true,
@@ -260,7 +263,7 @@ export const APPLICATION_TABLE_COLUMNS: Array<{
     id: "resume",
     key: "resume",
     label: "Resume",
-    minWidth: 72,
+    minWidth: 110,
     width: 150,
   },
   {
@@ -268,7 +271,7 @@ export const APPLICATION_TABLE_COLUMNS: Array<{
     id: "contacts",
     key: "contacts",
     label: "Contacts",
-    minWidth: 56,
+    minWidth: 102,
     width: 115,
   },
   {
@@ -299,15 +302,15 @@ export const APPLICATION_TABLE_COLUMNS: Array<{
     canHide: true,
     id: "updatedAt",
     key: "updatedAt",
-    label: "Last Updated",
-    minWidth: 88,
+    label: "Updated",
+    minWidth: 106,
     width: 150,
   },
   {
     canHide: false,
     id: "actions",
     label: "Actions",
-    minWidth: 56,
+    minWidth: 82,
     width: 100,
   },
 ];
@@ -349,11 +352,18 @@ export function ApplicationsTable({
   workingResumeId,
 }: ApplicationsTableProps) {
   // Actions can't be resized, so a width saved before #308 is ignored here,
-  // where showing, dragging and resetting all read it.
+  // where showing, dragging and resetting all read it. A width saved below
+  // today's minimum is raised to it, so old widths don't cut values (#316).
   const savedColumnWidths = {
     ...storedColumnWidths,
     actions: DEFAULT_COLUMN_WIDTHS.actions,
   };
+  APPLICATION_TABLE_COLUMNS.forEach((column) => {
+    savedColumnWidths[column.id] = Math.max(
+      column.minWidth,
+      savedColumnWidths[column.id],
+    );
+  });
   const [tableViewportWidth, setTableViewportWidth] = useState(0);
   // Widths shown while dragging; they are saved once the pointer is released.
   const [draftColumnWidths, setDraftColumnWidths] =
@@ -371,9 +381,17 @@ export function ApplicationsTable({
       !column.canHide || visibleApplicationColumns.includes(column.id),
   );
   const visibleColumnIds = visibleColumns.map((column) => column.id);
+  // Without drag-resizing, columns also shrink to fit the screen (#316). With
+  // it, the user's widths are kept and the table scrolls instead.
   const columnWidths = stretchColumnWidthsToViewport(
     visibleColumns,
-    baseColumnWidths,
+    enableDraggableColumnWidths
+      ? baseColumnWidths
+      : shrinkColumnWidthsToViewport(
+          visibleColumns,
+          baseColumnWidths,
+          tableViewportWidth,
+        ),
     tableViewportWidth,
   );
   const tableWidth = visibleColumns.reduce(
@@ -780,6 +798,50 @@ export function stretchColumnWidthsToViewport(
   return stretchedWidths;
 }
 
+// Scales columns down to fit the viewport, keeping their proportions. A column
+// that would drop below its minimum stays there and the rest share the room.
+export function shrinkColumnWidthsToViewport(
+  visibleColumns: typeof APPLICATION_TABLE_COLUMNS,
+  columnWidths: Record<ApplicationColumnId, number>,
+  viewportWidth: number,
+) {
+  const shrunkWidths = { ...columnWidths };
+  let flexible = visibleColumns;
+
+  while (viewportWidth > 0 && flexible.length > 0) {
+    const fixedWidth = visibleColumns
+      .filter((column) => !flexible.includes(column))
+      .reduce((width, column) => width + shrunkWidths[column.id], 0);
+    const flexibleWidth = flexible.reduce(
+      (width, column) => width + columnWidths[column.id],
+      0,
+    );
+    const scale = (viewportWidth - fixedWidth) / flexibleWidth;
+
+    if (scale >= 1) {
+      break;
+    }
+
+    const atMinimum = flexible.filter(
+      (column) => columnWidths[column.id] * scale <= column.minWidth,
+    );
+    flexible.forEach((column) => {
+      shrunkWidths[column.id] = Math.max(
+        column.minWidth,
+        Math.floor(columnWidths[column.id] * scale),
+      );
+    });
+
+    if (atMinimum.length === 0) {
+      break;
+    }
+
+    flexible = flexible.filter((column) => !atMinimum.includes(column));
+  }
+
+  return shrunkWidths;
+}
+
 // Inverse of stretchColumnWidthsToViewport for one column: the base width that
 // displays as `displayedWidth` when the table is stretched to the viewport.
 export function getBaseWidthForDisplayedWidth(
@@ -834,7 +896,7 @@ function SortIcon({
 
 function getHeaderClassName(columnId: ApplicationColumnId) {
   return [
-    "sticky top-0 overflow-hidden border-b border-border bg-slate-50 px-2.5 py-3 pr-4 text-xs font-semibold uppercase tracking-[0.08em] text-muted",
+    "sticky top-0 overflow-hidden border-b border-border bg-slate-50 px-2.5 py-3 text-xs font-semibold uppercase tracking-[0.08em] text-muted",
     isUtilityColumn(columnId) ? "text-center" : "text-left",
     isPinnedColumn(columnId) ? "z-20" : "z-10",
     getPinnedColumnClassName(columnId),
@@ -1161,7 +1223,13 @@ function ApplicationColumnCell({
   }
 
   if (columnId === "updatedAt") {
-    return <TextCell value={formatUpdatedAt(application.updatedAt)} />;
+    // The date alone fits the column; the time is in the tooltip (#316).
+    return (
+      <TextCell
+        title={formatUpdatedAt(application.updatedAt)}
+        value={formatDate(application.updatedAt)}
+      />
+    );
   }
 
   return (
@@ -1411,13 +1479,14 @@ function CardField({
   );
 }
 
-function TextCell({ value }: { value?: string | number }) {
+function TextCell({ title, value }: { title?: string; value?: string | number }) {
   const isEmpty = value === undefined || value === "";
 
   return (
     <p
       aria-label={isEmpty ? "No value" : undefined}
       className="min-h-5 truncate text-sm text-foreground"
+      title={title}
     >
       {isEmpty ? "" : value}
     </p>

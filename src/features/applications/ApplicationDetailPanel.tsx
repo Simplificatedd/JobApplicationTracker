@@ -488,7 +488,7 @@ export function ApplicationDetailPanel({
                       ) ? (
                         <button
                           disabled={isActionPending}
-                          className="mt-1 flex w-full items-center gap-2 rounded-md bg-red-600 px-3 py-2 text-left text-sm font-semibold text-white hover:bg-red-700 touch:py-3"
+                          className="mt-1 flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm font-semibold text-red-700 hover:bg-red-50 touch:py-3"
                           onClick={async () => {
                             closeActionsMenu();
                             if (await confirmApplicationDelete(application)) {
