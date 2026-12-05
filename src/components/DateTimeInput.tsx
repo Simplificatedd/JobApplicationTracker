@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { displayTimeZone, timeZoneCity, wallTimeIn, zonedDateTime } from "../lib/dateTime";
+import { displayTimeZone, parseDateValue, timeZoneCity, wallTimeIn, zonedDateTime } from "../lib/dateTime";
 import { TimeZoneSelect } from "./TimeZoneSelect";
 
 // A datetime-local input typed in the display time zone, with a folded-away
@@ -19,8 +19,10 @@ export function DateTimeInput({
 }) {
   const [zone, setZone] = useState(displayTimeZone);
   const [isPicking, setIsPicking] = useState(false);
-  const hasOffset = /(?:Z|[+-]\d{2}:\d{2})$/.test(value) && !Number.isNaN(Date.parse(value));
-  const wall = hasOffset ? wallTimeIn(zone, Date.parse(value)) : value.slice(0, 16);
+  // Shown in the picked zone, whatever wrote the value: a time without an
+  // offset (from "Now" or a deadline button) is in the display zone.
+  const ms = parseDateValue(value)?.getTime();
+  const wall = ms === undefined ? value.slice(0, 16) : wallTimeIn(zone, ms);
 
   function emit(nextWall: string, nextZone: string) {
     onChange(!nextWall || nextZone === displayTimeZone() ? nextWall : zonedDateTime(nextWall, nextZone));
