@@ -1,5 +1,5 @@
 import { X } from "lucide-react";
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 
 // A short, non-blocking message after an action, such as "Archived “Data
 // Intern”." with Undo (#318). One at a time; a new notice replaces the last.
@@ -35,17 +35,12 @@ function subscribe(listener: () => void) {
 
 export function AppNotice() {
   const notice = useSyncExternalStore(subscribe, getNotice, getNotice);
-  const ref = useRef<HTMLDivElement>(null);
 
+  // A notice with an action (Undo, View) stays until used, dismissed or
+  // replaced, so keyboard users have time to reach it; others hide on their own.
   useEffect(() => {
-    if (!notice) return;
-    let timer: ReturnType<typeof setTimeout>;
-    // Stays while focus is on it, so keyboard users have time to reach Undo.
-    const hide = () => {
-      if (ref.current?.contains(document.activeElement)) timer = setTimeout(hide, NOTICE_MS);
-      else if (current?.id === notice.id) emit(null);
-    };
-    timer = setTimeout(hide, NOTICE_MS);
+    if (!notice || notice.action) return;
+    const timer = setTimeout(() => emit(null), NOTICE_MS);
     return () => clearTimeout(timer);
   }, [notice]);
 
@@ -53,7 +48,6 @@ export function AppNotice() {
   return (
     <div
       className="pointer-events-none fixed inset-x-0 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-40 flex justify-center px-4 md:bottom-6"
-      ref={ref}
       role="status"
     >
       {notice ? (

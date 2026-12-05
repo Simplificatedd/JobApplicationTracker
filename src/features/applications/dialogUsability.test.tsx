@@ -1,5 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi, type Mock } from "vitest";
 import { AppDialogs, askFollowUpDate, getOpenDialog } from "../../components/AppDialogs";
+import { AppNotice, getNotice, showNotice } from "../../components/AppNotice";
 import type { ComponentProps } from "react";
 import { application, interview } from "../../test/assessmentFixtures";
 
@@ -422,6 +423,20 @@ it("clears the document file input as soon as a file is picked, so the same file
   call(input.props.onChange, event);
   expect(onUploadResume).toHaveBeenCalledWith(file, expect.anything(), false);
   expect(event.currentTarget.value).toBe("");
+});
+it("hides a plain notice after a few seconds but keeps one with Undo until it is used or dismissed (#318)", () => {
+  vi.useFakeTimers();
+  onTestFinished(() => { vi.useRealTimers(); });
+  showNotice("Restored “Data Intern”.");
+  render(() => AppNotice());
+  vi.advanceTimersByTime(8000);
+  expect(getNotice()).toBeNull();
+
+  host.cursor = 0; host.slots = []; host.effects = []; host.cleanups = [];
+  showNotice("Archived “Data Intern”.", { label: "Undo", onClick: vi.fn() });
+  render(() => AppNotice());
+  vi.advanceTimersByTime(60_000);
+  expect(getNotice()?.message).toBe("Archived “Data Intern”.");
 });
 it("opens a full-screen notifications panel on phones and marks reminders opened", () => {
   const props = bellProps(); const tree = openBell(props, true);
