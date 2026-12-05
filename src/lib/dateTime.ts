@@ -35,7 +35,19 @@ export function dateTimeEditValue(value: string, original?: string) {
   // Preserve original offsets, seconds and precision on a no-op edit.
   if (original && isValidDateTime(original) && trimmed === toDateTimeLocal(original)) return original;
   if (!trimmed) return undefined;
-  // An edited absolute timestamp still represents an instant in the local UI.
-  return original && /(?:Z|[+-]\d{2}:\d{2})$/.test(original) && isValidDateTime(trimmed)
-    ? new Date(trimmed).toISOString() : trimmed;
+  return withLocalOffset(trimmed);
+}
+
+// A date and time typed on this device, given this device's UTC offset, so it
+// stays the same moment in any time zone and keeps the clock time it was
+// entered with (#401). Values with an offset, dates and invalid text are
+// returned unchanged.
+export function withLocalOffset<Value extends string | undefined>(value: Value): Value {
+  if (!value || /(?:Z|[+-]\d{2}:\d{2})$/.test(value) || !value.includes("T") || !isValidDateTime(value)) {
+    return value;
+  }
+  const minutes = -new Date(value).getTimezoneOffset();
+  const pad = (part: number) => String(part).padStart(2, "0");
+  const sign = minutes < 0 ? "-" : "+";
+  return `${value}${sign}${pad(Math.floor(Math.abs(minutes) / 60))}:${pad(Math.abs(minutes) % 60)}` as Value;
 }

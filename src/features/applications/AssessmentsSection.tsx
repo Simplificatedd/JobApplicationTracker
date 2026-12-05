@@ -12,6 +12,7 @@ import {
   type AssessmentActions,
 } from "../../lib/assessments";
 import { getInlineEditorState, type InlineEditorState } from "../../lib/editIntent";
+import { withLocalOffset } from "../../lib/dateTime";
 import { formatDateTime } from "../../lib/format";
 import { getInterviewTypeLabel } from "../../lib/constants";
 import { getSafeHttpUrl } from "../../lib/urls";
@@ -589,12 +590,7 @@ export function assessmentDraftToInput(
   draft: AssessmentInput,
   original?: Assessment,
 ): AssessmentInput {
-  const date = (value?: string) =>
-    !value
-      ? undefined
-      : Number.isNaN(new Date(value).getTime())
-        ? value
-        : new Date(value).toISOString();
+  const date = (value?: string) => withLocalOffset(value || undefined);
   const preservedDate = (
     key: "receivedAt" | "deadline" | "scheduledStart" | "submittedAt",
   ) =>

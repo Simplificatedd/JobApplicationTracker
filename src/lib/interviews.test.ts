@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Application, Interview } from "../types/application";
 import {
   buildInterviewRecord,
@@ -816,5 +816,19 @@ describe("calculateDeadlineFromDuration", () => {
         "hours",
       ),
     ).toBeUndefined();
+  });
+});
+
+describe("updateInterviewRecord time zones (#401)", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("keeps a time's saved zone when the form sends it back unchanged, and takes a changed time as typed", () => {
+    vi.stubEnv("TZ", "Asia/Ho_Chi_Minh");
+    const saved = { ...firstRound, dateTime: "2026-12-10T14:00+08:00" };
+    // The form shows 13:00 in Vietnam and sends it back with the edited notes.
+    expect(updateInterviewRecord(saved, { dateTime: "2026-12-10T13:00", notes: "Bring ID" }, "2026-12-01T00:00:00.000Z"))
+      .toMatchObject({ dateTime: "2026-12-10T14:00+08:00", notes: "Bring ID" });
+    expect(updateInterviewRecord(saved, { dateTime: "2026-12-10T15:00" }, "2026-12-01T00:00:00.000Z").dateTime)
+      .toBe("2026-12-10T15:00");
   });
 });

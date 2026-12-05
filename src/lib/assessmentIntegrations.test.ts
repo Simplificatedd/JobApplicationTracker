@@ -46,6 +46,7 @@ import {
   assessmentDraftToInput,
 } from "../features/applications/AssessmentsSection";
 import type { Activity } from "../types/application";
+import { withLocalOffset } from "./dateTime";
 
 const old = {
   ...interview(2, "online-assessment"),
@@ -433,7 +434,7 @@ describe("assessment UI", () => {
     );
     expect(unsafe).not.toContain("Open assessment");
   });
-  it("converts date inputs to UTC, clears optional values, and retains unknown state", () => {
+  it("saves date inputs with this device's offset (#401), clears optional values, and retains unknown state", () => {
     const draft = {
       ...assessmentFromInterview(interview(2), 1),
       name: "   ",
@@ -443,7 +444,7 @@ describe("assessment UI", () => {
       submittedAt: "",
     };
     const input = assessmentDraftToInput(draft);
-    expect(input.deadline).toBe(new Date(draft.deadline).toISOString());
+    expect(input.deadline).toBe(withLocalOffset(draft.deadline));
     expect(input.name).toBeUndefined();
     expect(input.platform).toBe("SHL");
     expect(input.receivedAt).toBeUndefined();
