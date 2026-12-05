@@ -235,7 +235,7 @@ export const APPLICATION_TABLE_COLUMNS: Array<{
     canHide: true,
     id: "interviewDateTime",
     key: "interviewDateTime",
-    label: "Scheduled Date/Time",
+    label: "Scheduled",
     minWidth: 104,
     width: 190,
   },
@@ -299,7 +299,7 @@ export const APPLICATION_TABLE_COLUMNS: Array<{
     canHide: true,
     id: "updatedAt",
     key: "updatedAt",
-    label: "Last Updated",
+    label: "Updated",
     minWidth: 88,
     width: 150,
   },
@@ -834,7 +834,7 @@ function SortIcon({
 
 function getHeaderClassName(columnId: ApplicationColumnId) {
   return [
-    "sticky top-0 overflow-hidden border-b border-border bg-slate-50 px-2.5 py-3 pr-4 text-xs font-semibold uppercase tracking-[0.08em] text-muted",
+    "sticky top-0 overflow-hidden border-b border-border bg-slate-50 px-2.5 py-3 text-xs font-semibold uppercase tracking-[0.08em] text-muted",
     isUtilityColumn(columnId) ? "text-center" : "text-left",
     isPinnedColumn(columnId) ? "z-20" : "z-10",
     getPinnedColumnClassName(columnId),
@@ -1161,7 +1161,13 @@ function ApplicationColumnCell({
   }
 
   if (columnId === "updatedAt") {
-    return <TextCell value={formatUpdatedAt(application.updatedAt)} />;
+    // The date alone fits the column; the time is in the tooltip (#316).
+    return (
+      <TextCell
+        title={formatUpdatedAt(application.updatedAt)}
+        value={formatDate(application.updatedAt)}
+      />
+    );
   }
 
   return (
@@ -1411,13 +1417,14 @@ function CardField({
   );
 }
 
-function TextCell({ value }: { value?: string | number }) {
+function TextCell({ title, value }: { title?: string; value?: string | number }) {
   const isEmpty = value === undefined || value === "";
 
   return (
     <p
       aria-label={isEmpty ? "No value" : undefined}
       className="min-h-5 truncate text-sm text-foreground"
+      title={title}
     >
       {isEmpty ? "" : value}
     </p>

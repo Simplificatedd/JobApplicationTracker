@@ -26,6 +26,7 @@ vi.mock("react", async (importOriginal) => ({
 import { application } from "../../test/assessmentFixtures";
 import { DEFAULT_VISIBLE_APPLICATION_COLUMNS } from "../../lib/domain";
 import { DEFAULT_SORT_STATE } from "./applicationFilters";
+import { formatDate, formatUpdatedAt } from "../../lib/format";
 import {
   APPLICATION_TABLE_COLUMNS,
   ApplicationsTable,
@@ -90,6 +91,16 @@ describe("stretchColumnWidthsToViewport", () => {
 
   it("leaves widths alone when the viewport is narrower than the table", () => {
     expect(stretchColumnWidthsToViewport(visibleColumns, DEFAULT_COLUMN_WIDTHS, 926)).toEqual(DEFAULT_COLUMN_WIDTHS);
+  });
+});
+
+describe("Updated column (#316)", () => {
+  it("shows the Updated date alone, with the time in its tooltip", () => {
+    const row = renderTable(1600).all.find((e) => e.props.application === application && "visibleColumnIds" in e.props)!;
+    const rowTree = elements((row.type as (props: unknown) => unknown)(row.props));
+    const cell = rowTree.find((e) => e.props.columnId === "updatedAt")!;
+    const text = (cell.type as (props: unknown) => Element)(cell.props);
+    expect(text.props).toMatchObject({ title: formatUpdatedAt(application.updatedAt), value: formatDate(application.updatedAt) });
   });
 });
 
