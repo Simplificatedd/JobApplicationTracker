@@ -52,7 +52,7 @@ export function withLocalOffset<Value extends string | undefined>(value: Value):
   const sign = minutes < 0 ? "-" : "+";
   // A time skipped when clocks go forward (02:30 on a spring-forward night)
   // is read by the browser as an hour later; save that reading, not the typed one.
-  const read = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  const read = `${String(date.getFullYear()).padStart(4, "0")}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
   const wall = read === value.slice(0, 16) ? value : read;
   return `${wall}${sign}${pad(Math.floor(Math.abs(minutes) / 60))}:${pad(Math.abs(minutes) % 60)}` as Value;
 }

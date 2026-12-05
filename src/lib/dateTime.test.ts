@@ -35,6 +35,8 @@ describe("withLocalOffset (#401)", () => {
     ["America/New_York", "2026-07-10T14:00", "2026-07-10T14:00-04:00"],
     // 02:30 doesn't exist on 8 March 2026 in New York; the browser reads it as 03:30.
     ["America/New_York", "2026-03-08T02:30", "2026-03-08T03:30-04:00"],
+    // A mistyped early year stays as typed, so the user can see and fix it.
+    ["UTC", "0202-01-01T10:00", "0202-01-01T10:00+00:00"],
   ])("adds the offset %s uses on %s", (zone, value, expected) => {
     vi.stubEnv("TZ", zone);
     expect(withLocalOffset(value)).toBe(expected);
