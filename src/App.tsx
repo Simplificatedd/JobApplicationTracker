@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { AlertTriangle, Loader2, RefreshCw } from "lucide-react";
 import { AppDialogs } from "./components/AppDialogs";
-import { AppNotice } from "./components/AppNotice";
+import { AppNotice, showNotice } from "./components/AppNotice";
 import { AppShell, type ViewKey } from "./components/AppShell";
 import { LinkifiedText } from "./components/LinkifiedText";
 import { AddApplicationModal } from "./features/applications/AddApplicationModal";
@@ -103,7 +103,20 @@ export function App() {
           defaultFollowUpPromptDays={tracker.settings.defaultFollowUpPromptDays}
           isOpen
           onClose={() => setIsAddOpen(false)}
-          onCreate={tracker.createApplication}
+          onCreate={async (...args) => {
+            const result = await tracker.createApplication(...args);
+            if (result.ok) {
+              const { id, jobTitle } = result.value;
+              // A job added from another page doesn't appear there, so offer to show it.
+              showNotice(
+                `Added “${jobTitle}”.`,
+                visibleView === "applications"
+                  ? undefined
+                  : { label: "View", onClick: () => { setCurrentView("applications"); setOpenApplicationId(id); } },
+              );
+            }
+            return result;
+          }}
           quickLocation={
             tracker.settings.enableQuickLocation
               ? tracker.settings.quickLocation.trim() || undefined
