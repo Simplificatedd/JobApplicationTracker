@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Application } from "../../types/application";
+import { withLocalOffset } from "../../lib/dateTime";
 import {
   canQuickEditInterview,
   createInterviewQuickEdit,
@@ -31,7 +32,7 @@ describe("application quick-edit updates", () => {
 
   it("proposes only the date; the store applies the interview status rules (#228)", () => {
     expect(createInterviewQuickEdit(application, "2026-10-01T14:30")).toEqual({
-      interviewDateTime: "2026-10-01T14:30",
+      interviewDateTime: withLocalOffset("2026-10-01T14:30"),
     });
   });
 

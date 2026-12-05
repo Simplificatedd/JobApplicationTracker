@@ -12,6 +12,7 @@ import { createInterviewQuickEdit } from "../features/applications/applicationQu
 import { assessmentDraftToUpdate } from "../features/applications/AssessmentsSection";
 import { deriveApplicationNotifications } from "../lib/reminders";
 import { createBackupFile, parseBackupFile } from "../lib/backups";
+import { withLocalOffset } from "../lib/dateTime";
 
 beforeAll(() => vi.stubGlobal("IDBKeyRange", IDBKeyRange));
 afterAll(() => vi.unstubAllGlobals());
@@ -133,7 +134,7 @@ describe("assessment field updates under real cloud revision conflicts", () => {
     expect(Object.keys(changes)).toEqual(["deadline"]);
     await b.commitMutation({ assessmentUpdates: [{ id: record.id, changes, updatedAt: timestamp }], applications: [loaded.applications[0]] });
     expect(api.conflicts).toBe(1);
-    expect(api.state.snapshot.assessments).toMatchObject([{ result: "passed", score: "95%", notes: "new notes", deadline: new Date(draft.deadline).toISOString() }]);
+    expect(api.state.snapshot.assessments).toMatchObject([{ result: "passed", score: "95%", notes: "new notes", deadline: withLocalOffset(draft.deadline) }]);
     expect(api.state.snapshot.applications[0]).toMatchObject({ status: "Accepted", company: "Updated elsewhere" });
   });
 
@@ -151,7 +152,7 @@ describe("assessment field updates under real cloud revision conflicts", () => {
   it("does not turn unchanged imported whitespace into edits of unrelated fields", () => {
     const record = { ...pending(), notes: " original notes\n", platform: " HackerRank " };
     const changes = assessmentDraftToUpdate({ ...record, deadline: "2026-10-22T12:00" }, record);
-    expect(changes).toEqual({ deadline: new Date("2026-10-22T12:00").toISOString() });
+    expect(changes).toEqual({ deadline: withLocalOffset("2026-10-22T12:00") });
     expect(assessmentDraftToUpdate({ ...record, notes: "" }, record)).toEqual({ notes: undefined });
   });
 

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { dateTimeEditValue, isValidDateTime, toDateTimeLocal } from "./dateTime";
+import { dateTimeEditValue, isValidDateTime, toDateTimeLocal, withLocalOffset } from "./dateTime";
 
 afterEach(() => vi.unstubAllEnvs());
 describe("datetime edit boundaries", () => {
@@ -15,13 +15,38 @@ describe("datetime edit boundaries", () => {
       expect(dateTimeEditValue(toDateTimeLocal(value), value)).toBe(value);
     }
   });
-  it("converts a changed absolute time, retains legacy local times and allows clearing", () => {
+  it("saves a changed time with this device's offset and allows clearing (#401)", () => {
     vi.stubEnv("TZ", "Asia/Singapore");
     expect(toDateTimeLocal("2026-10-30T04:00:00Z")).toBe("2026-10-30T12:00");
-    expect(dateTimeEditValue("2026-10-30T13:00", "2026-10-30T04:00:00Z")).toBe("2026-10-30T05:00:00.000Z");
-    expect(dateTimeEditValue("2026-10-30T13:00", "2026-10-30T12:00")).toBe("2026-10-30T13:00");
+    expect(dateTimeEditValue("2026-10-30T13:00", "2026-10-30T04:00:00Z")).toBe("2026-10-30T13:00+08:00");
+    expect(dateTimeEditValue("2026-10-30T13:00", "2026-10-30T12:00")).toBe("2026-10-30T13:00+08:00");
     expect(dateTimeEditValue("", "2026-10-30T04:00:00Z")).toBeUndefined();
     expect(dateTimeEditValue("", "invalid")).toBeUndefined();
     expect(toDateTimeLocal("invalid")).toBe("");
+  });
+});
+
+describe("withLocalOffset (#401)", () => {
+  it.each([
+    ["Asia/Singapore", "2026-12-10T14:00", "2026-12-10T14:00+08:00"],
+    ["Asia/Ho_Chi_Minh", "2026-12-10T14:00", "2026-12-10T14:00+07:00"],
+    ["Asia/Kolkata", "2026-12-10T14:00", "2026-12-10T14:00+05:30"],
+    ["America/New_York", "2026-01-10T14:00", "2026-01-10T14:00-05:00"],
+    ["America/New_York", "2026-07-10T14:00", "2026-07-10T14:00-04:00"],
+    // 02:30 doesn't exist on 8 March 2026 in New York; the browser reads it as 03:30.
+    ["America/New_York", "2026-03-08T02:30", "2026-03-08T03:30-04:00"],
+    // A mistyped early year stays as typed, so the user can see and fix it.
+    ["UTC", "0202-01-01T10:00", "0202-01-01T10:00+00:00"],
+  ])("adds the offset %s uses on %s", (zone, value, expected) => {
+    vi.stubEnv("TZ", zone);
+    expect(withLocalOffset(value)).toBe(expected);
+    expect(new Date(withLocalOffset(value)).getTime()).toBe(new Date(value).getTime());
+  });
+
+  it("leaves zoned times, dates, empty and invalid values unchanged", () => {
+    vi.stubEnv("TZ", "Asia/Singapore");
+    for (const value of ["2026-12-10T14:00+07:00", "2026-12-10T06:00:00.000Z", "2026-12-10", "", "2026-02-30T10:00", undefined]) {
+      expect(withLocalOffset(value)).toBe(value);
+    }
   });
 });

@@ -40,7 +40,7 @@ it("saves a valid edited instant to the intended interview", async () => {
   const update = vi.fn();
   const done = changeDate(notice, vi.fn(), update, "interview");
   await submitDate("2026-10-30T13:00");
-  await done; expect(update).toHaveBeenCalledWith("interview", { dateTime: "2026-10-30T05:00:00.000Z" });
+  await done; expect(update).toHaveBeenCalledWith("interview", { dateTime: "2026-10-30T13:00+08:00" });
 });
 it("asks for a follow-up date with a date picker and saves it", async () => {
   const update = vi.fn();

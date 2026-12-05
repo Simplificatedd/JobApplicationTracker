@@ -1,4 +1,5 @@
 import { createId } from "./domain";
+import { toDateTimeLocal } from "./dateTime";
 import type {
   Application,
   DeadlineEntryMode,
@@ -96,9 +97,18 @@ export function updateInterviewRecord(
   input: InterviewUpdate,
   timestamp: string,
 ): Interview {
+  // The form sends every field. A time shown and sent back unchanged keeps its
+  // saved value, so it keeps the zone it was entered in (#401).
+  const unchanged = (key: "dateTime" | "deadline" | "deadlineReceivedAt") =>
+    interview[key] !== undefined && input[key] === toDateTimeLocal(interview[key])
+      ? { [key]: interview[key] }
+      : {};
   return {
     ...interview,
     ...input,
+    ...unchanged("dateTime"),
+    ...unchanged("deadline"),
+    ...unchanged("deadlineReceivedAt"),
     applicationId: interview.applicationId,
     id: interview.id,
     createdAt: interview.createdAt,
