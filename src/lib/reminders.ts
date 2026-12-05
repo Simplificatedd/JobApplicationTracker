@@ -506,6 +506,16 @@ function buildNotificationId(
   return `${type}:${applicationId}:${sourceValue ?? "none"}`;
 }
 
+// Drops dismissed IDs whose job no longer exists, so the saved list doesn't
+// grow forever (#379). Archived jobs are still in `applications`, so theirs stay.
+export function keepDismissedIdsForExistingJobs(
+  dismissedIds: string[],
+  applications: Application[],
+) {
+  const applicationIds = new Set(applications.map((application) => application.id));
+  return dismissedIds.filter((id) => applicationIds.has(id.split(":")[1]));
+}
+
 function addDays(date: Date, days: number) {
   const next = new Date(date);
   next.setDate(next.getDate() + days);
