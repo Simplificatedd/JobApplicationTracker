@@ -428,15 +428,24 @@ it("hides a plain notice after a few seconds but keeps one with Undo until it is
   vi.useFakeTimers();
   onTestFinished(() => { vi.useRealTimers(); });
   showNotice("Restored “Data Intern”.");
-  render(() => AppNotice());
+  render(() => AppNotice({ page: "applications" }));
   vi.advanceTimersByTime(8000);
   expect(getNotice()).toBeNull();
 
   host.cursor = 0; host.slots = []; host.effects = []; host.cleanups = [];
   showNotice("Archived “Data Intern”.", { label: "Undo", onClick: vi.fn() });
-  render(() => AppNotice());
+  render(() => AppNotice({ page: "applications" }));
   vi.advanceTimersByTime(60_000);
   expect(getNotice()?.message).toBe("Archived “Data Intern”.");
+});
+it("drops a notice when you change pages, so it can't cover the next page's buttons (#318)", () => {
+  host.cursor = 0; host.slots = []; host.effects = []; host.cleanups = [];
+  showNotice("Archived “Data Intern”.", { label: "Undo", onClick: vi.fn() });
+  render(() => AppNotice({ page: "applications" }));
+  render(() => AppNotice({ page: "applications" }));
+  expect(getNotice()?.message).toBe("Archived “Data Intern”.");
+  render(() => AppNotice({ page: "settings" }));
+  expect(getNotice()).toBeNull();
 });
 it("opens a full-screen notifications panel on phones and marks reminders opened", () => {
   const props = bellProps(); const tree = openBell(props, true);

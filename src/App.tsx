@@ -126,7 +126,7 @@ export function App() {
         />
       ) : null}
       <AppDialogs />
-      <AppNotice />
+      <AppNotice page={visibleView} />
     </AppShell>
   );
 }

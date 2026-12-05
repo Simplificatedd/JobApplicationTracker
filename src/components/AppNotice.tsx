@@ -33,8 +33,12 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
-export function AppNotice() {
+export function AppNotice({ page }: { page: string }) {
   const notice = useSyncExternalStore(subscribe, getNotice, getNotice);
+
+  // Leaving the page drops the notice; one that stays would cover the next
+  // page's last row or button. The cleanup runs on page change, not on mount.
+  useEffect(() => () => emit(null), [page]);
 
   // A notice with an action (Undo, View) stays until used, dismissed or
   // replaced, so keyboard users have time to reach it; others hide on their own.
