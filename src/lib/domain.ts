@@ -97,6 +97,7 @@ export const DEFAULT_USER_SETTINGS: UserSettings = {
   betaAnalyticsEnabled: false,
   enableQuickLocation: true,
   quickLocation: "Singapore",
+  timeZone: "",
 };
 
 export function normalizeUserSettings(

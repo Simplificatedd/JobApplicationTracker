@@ -23,6 +23,8 @@ import { useScrollStrip } from "../../hooks/useScrollStrip";
 import { APPLICATION_TABLE_COLUMNS } from "../applications/ApplicationsTable";
 import { getBackupImportWarning, type BackupImportComparison } from "../../lib/backups";
 import { createDateStamp, DEFAULT_VISIBLE_APPLICATION_COLUMNS } from "../../lib/domain";
+import { deviceTimeZone, timeZoneCity } from "../../lib/dateTime";
+import { TimeZoneSelect } from "../../components/TimeZoneSelect";
 import { formatDataSize, getCloudSnapshotSizeWarning, MAX_CLOUD_SNAPSHOT_BYTES } from "../../storage/snapshotSize";
 import type { UserSettings } from "../../types/settings";
 
@@ -389,6 +391,18 @@ export function SettingsPage({
               onUpdateSettings({ showFullJobTitles: checked })
             }
           />
+          <label className="flex flex-col gap-3 py-3 sm:flex-row sm:items-start sm:justify-between">
+            <SettingLabel
+              description="Times show in this zone, and new times are typed in it. Automatic follows this device, so times stay right when you travel."
+              label="Time zone:"
+            />
+            <TimeZoneSelect
+              automaticLabel={`Automatic (${timeZoneCity(deviceTimeZone())})`}
+              className="field-control h-9 w-full shrink-0 self-start max-md:h-11 sm:w-56"
+              onChange={(zone) => onUpdateSettings({ timeZone: zone })}
+              value={settings.timeZone}
+            />
+          </label>
           <NumberField
             description="Whole days before a newly added application should prompt you to follow up. 1 to 365."
             label="Follow-up prompt after:"

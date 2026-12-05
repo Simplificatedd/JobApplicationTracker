@@ -141,8 +141,8 @@ describe("phone settings fields", () => {
 
     const fields = markup.match(/class="field-control[^"]*"/g) ?? [];
 
-    // Two day counts and the quick location.
-    expect(fields).toHaveLength(3);
+    // Two day counts, the quick location and the time zone.
+    expect(fields).toHaveLength(4);
     for (const field of fields) expect(field).toContain("max-md:h-11");
   });
 });

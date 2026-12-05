@@ -1,3 +1,5 @@
+import { DateTimeInput } from "../../components/DateTimeInput";
+import { toDateTimeLocal as toDisplayDateTimeLocal } from "../../lib/dateTime";
 import {
   Archive,
   CalendarCheck,
@@ -1177,12 +1179,8 @@ function EditForm({
         </Field>
         {draft.status === "Offered" ? (
           <Field label="Offer deadline">
-            <input
-              className="field-control"
-              onChange={(event) =>
-                updateDraft("offerDeadline", event.target.value)
-              }
-              type="datetime-local"
+            <DateTimeInput
+              onChange={(value) => updateDraft("offerDeadline", value)}
               value={draft.offerDeadline}
             />
           </Field>
@@ -1876,22 +1874,9 @@ export function applicationDraftToUpdate(
   return changes;
 }
 
+// Shown in the display time zone (#401); unreadable text is shown as saved.
 function toDateTimeLocal(value?: string) {
-  if (!value) {
-    return "";
-  }
-
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return value.slice(0, 16);
-  }
-
-  const pad = (part: number) => String(part).padStart(2, "0");
-
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(
-    date.getDate(),
-  )}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  return value ? toDisplayDateTimeLocal(value) || value.slice(0, 16) : "";
 }
 
 function isDraftDirty(draft: ApplicationDraft, application: Application) {
