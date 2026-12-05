@@ -77,6 +77,7 @@ import {
   type AssessmentActions,
 } from "../lib/assessments";
 import { createMutationQueue } from "../lib/mutationQueue";
+import { keepDismissedIdsForExistingJobs } from "../lib/reminders";
 import { cloudStorageAdapter } from "../storage/cloudStorageAdapter";
 import { CloudApiError } from "../storage/cloudApi";
 import { utf8ByteLength } from "../storage/snapshotSize";
@@ -1663,7 +1664,13 @@ export function useTrackerStore(): TrackerStore {
       try {
         const currentState = await cloudStorageAdapter.getNotificationState();
         const dismissedNotificationIds = Array.from(
-          new Set([...currentState.dismissedNotificationIds, id]),
+          new Set([
+            ...keepDismissedIdsForExistingJobs(
+              currentState.dismissedNotificationIds,
+              cloudStorageAdapter.getCurrentSnapshot().applications,
+            ),
+            id,
+          ]),
         );
         const updatedState = {
           ...currentState,

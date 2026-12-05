@@ -5,6 +5,7 @@ import {
   calculateFollowUpDueDate,
   classifyReminderSeverity,
   deriveApplicationNotifications,
+  keepDismissedIdsForExistingJobs,
   selectUpcomingEvent,
   sortNotifications,
   type ReminderNotification,
@@ -425,5 +426,24 @@ describe.each(["UTC", "Asia/Singapore", "America/Los_Angeles"])("date-only follo
       .toEqual([[new Date(2026, 10, 5).getTime(), "overdue"]]);
     expect(sortNotifications([...followUp, ...offer]).map(({ applicationId }) => applicationId))
       .toEqual(["offer", "follow-up"]);
+  });
+});
+
+describe("keepDismissedIdsForExistingJobs (#379)", () => {
+  it("drops dismissed reminders of deleted jobs and keeps those of existing and archived jobs", () => {
+    const reminderId = (application: Application) =>
+      deriveApplicationNotifications(
+        { ...application, followUpDate: "2026-09-21" },
+        DEFAULT_USER_SETTINGS,
+        new Date("2026-09-20T12:00"),
+      )[0].id;
+    const kept = baseApplication;
+    const toArchive = { ...baseApplication, id: "app-archived" };
+    const deleted = { ...baseApplication, id: "app-deleted" };
+    // Dismissed while active; the job was archived afterwards.
+    const dismissed = [kept, toArchive, deleted].map(reminderId);
+    const archived = { ...toArchive, archivedAt: "2026-09-25T00:00:00.000Z" };
+
+    expect(keepDismissedIdsForExistingJobs(dismissed, [kept, archived])).toEqual(dismissed.slice(0, 2));
   });
 });
