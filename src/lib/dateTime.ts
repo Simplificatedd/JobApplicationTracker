@@ -31,6 +31,12 @@ export function toDateTimeLocal(value?: string) {
   return wallTimeIn(displayTimeZone(), new Date(value).getTime());
 }
 
+// toDateTimeLocal for a form draft: unreadable text is kept as saved, so the
+// user can see and fix it.
+export function toDateTimeDraft(value?: string) {
+  return value ? toDateTimeLocal(value) || value.slice(0, 16) : "";
+}
+
 export function dateTimeEditValue(value: string, original?: string) {
   const trimmed = value.trim();
   // Preserve original offsets, seconds and precision on a no-op edit.

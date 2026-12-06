@@ -1,5 +1,5 @@
 import { DateTimeInput } from "../../components/DateTimeInput";
-import { toDateTimeLocal as toDisplayDateTimeLocal } from "../../lib/dateTime";
+import { toDateTimeDraft } from "../../lib/dateTime";
 import {
   Archive,
   CalendarCheck,
@@ -1821,7 +1821,7 @@ function toDraft(application: Application) {
     followUpDate: application.followUpDate ?? "",
     followUpAutoResetEnabled: application.followUpAutoResetEnabled ?? false,
     followUpPromptDays: String(application.followUpPromptDays ?? ""),
-    offerDeadline: toDateTimeLocal(application.offerDeadline),
+    offerDeadline: toDateTimeDraft(application.offerDeadline),
     priority: application.priority,
     resumeId: application.resumeId ?? "",
     resumeUploadName: "",
@@ -1872,11 +1872,6 @@ export function applicationDraftToUpdate(
   const changes = changedDraftFields(draft, toDraft(original), update);
   if (draft.status !== "Offered") delete changes.offerDeadline;
   return changes;
-}
-
-// Shown in the display time zone (#401); unreadable text is shown as saved.
-function toDateTimeLocal(value?: string) {
-  return value ? toDisplayDateTimeLocal(value) || value.slice(0, 16) : "";
 }
 
 function isDraftDirty(draft: ApplicationDraft, application: Application) {

@@ -71,13 +71,13 @@ export function AssessmentsSection({
             type: assessment.type,
             platform: assessment.platform,
             link: assessment.link,
-            receivedAt: toLocal(assessment.receivedAt),
-            deadline: toLocal(assessment.deadline),
-            scheduledStart: toLocal(assessment.scheduledStart),
+            receivedAt: toDateTimeLocal(assessment.receivedAt),
+            deadline: toDateTimeLocal(assessment.deadline),
+            scheduledStart: toDateTimeLocal(assessment.scheduledStart),
             timeLimitMinutes: assessment.timeLimitMinutes,
             proctored: assessment.proctored,
             progress: assessment.progress,
-            submittedAt: toLocal(assessment.submittedAt),
+            submittedAt: toDateTimeLocal(assessment.submittedAt),
             result: assessment.result,
             score: assessment.score,
             notes: assessment.notes,
@@ -576,8 +576,6 @@ function Detail({ label, value }: { label: string; value?: string }) {
 function dateLabel(value?: string) {
   return value ? formatDateTime(value) : undefined;
 }
-// Shown in the display time zone (#401).
-const toLocal = toDateTimeLocal;
 export function assessmentDraftToInput(
   draft: AssessmentInput,
   original?: Assessment,
@@ -586,7 +584,7 @@ export function assessmentDraftToInput(
   const preservedDate = (
     key: "receivedAt" | "deadline" | "scheduledStart" | "submittedAt",
   ) =>
-    original && toLocal(original[key]) === (draft[key] ?? "")
+    original && toDateTimeLocal(original[key]) === (draft[key] ?? "")
       ? original[key]
       : date(draft[key]);
   return {
@@ -610,10 +608,10 @@ export function assessmentDraftToUpdate(
   const input = assessmentDraftToInput(draft, original);
   const initial = assessmentDraftToInput({
     ...original,
-    receivedAt: toLocal(original.receivedAt),
-    deadline: toLocal(original.deadline),
-    scheduledStart: toLocal(original.scheduledStart),
-    submittedAt: toLocal(original.submittedAt),
+    receivedAt: toDateTimeLocal(original.receivedAt),
+    deadline: toDateTimeLocal(original.deadline),
+    scheduledStart: toDateTimeLocal(original.scheduledStart),
+    submittedAt: toDateTimeLocal(original.submittedAt),
   }, original);
   return Object.fromEntries(
     Object.entries(input).filter(([key, value]) =>

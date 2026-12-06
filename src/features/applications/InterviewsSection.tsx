@@ -1,5 +1,5 @@
 import { DateTimeInput } from "../../components/DateTimeInput";
-import { toDateTimeLocal as toDisplayDateTimeLocal } from "../../lib/dateTime";
+import { toDateTimeDraft } from "../../lib/dateTime";
 import { confirmAction } from "../../components/AppDialogs";
 import { ArrowRightLeft, ExternalLink, Pencil, Plus, Trash2, X } from "lucide-react";
 import { type Dispatch, type SetStateAction, useEffect, useId, useState } from "react";
@@ -563,11 +563,11 @@ function InterviewForm({
 
 function createDraft(interview?: Interview, suggestedRound?: number): InterviewDraft {
   return {
-    dateTime: toDateTimeLocal(interview?.dateTime),
-    deadline: toDateTimeLocal(
+    dateTime: toDateTimeDraft(interview?.dateTime),
+    deadline: toDateTimeDraft(
       interview ? calculateInterviewDeadline(interview) : undefined,
     ),
-    deadlineReceivedAt: toDateTimeLocal(interview?.deadlineReceivedAt),
+    deadlineReceivedAt: toDateTimeDraft(interview?.deadlineReceivedAt),
     location: interview?.location ?? "",
     meetingUrl: interview?.meetingUrl ?? "",
     mode: interview?.mode ?? "unknown",
@@ -652,8 +652,4 @@ function formatOptionalDateTime(value?: string) {
   return value ? formatDateTime(value) : undefined;
 }
 
-// Shown in the display time zone (#401); unreadable text is shown as saved.
-function toDateTimeLocal(value?: string) {
-  return value ? toDisplayDateTimeLocal(value) || value.slice(0, 16) : "";
-}
 
