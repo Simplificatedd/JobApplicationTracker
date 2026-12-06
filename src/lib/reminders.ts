@@ -1,6 +1,6 @@
 import type { Application, Assessment, Interview } from "../types/application";
 import type { NotificationState, UserSettings } from "../types/settings";
-import { parseDateValue } from "./dateTime";
+import { displayTimeZone, parseDateValue, wallTimeIn } from "./dateTime";
 import { calculateInterviewDeadline } from "./interviews";
 
 export type ReminderSeverity = "overdue" | "due_today" | "due_soon" | "upcoming";
@@ -47,14 +47,14 @@ export function classifyReminderSeverity(
     return "upcoming";
   }
 
-  const today = startOfDay(now);
-  const dueDay = startOfDay(dueDate);
+  const today = dayIn(now);
+  const dueDay = typeof dueAt === "string" && isDateOnly(dueAt) ? dueAt : dayIn(dueDate);
 
   if (dueDay < today) {
     return "overdue";
   }
 
-  if (dueDay.getTime() === today.getTime()) {
+  if (dueDay === today) {
     return "due_today";
   }
 
@@ -400,14 +400,14 @@ export function selectUpcomingEvent(
   notifications: ReminderNotification[],
   now = new Date(),
 ) {
-  const today = startOfDay(now);
+  const today = dayIn(now);
   let upcoming: { at: number; notification: ReminderNotification } | undefined;
 
   for (const notification of notifications) {
     const dueDate = parseDateValue(notification.dueAt);
-    const isDateOnly = /^\d{4}-\d{2}-\d{2}$/.test(notification.dueAt ?? "");
+    const dateOnly = isDateOnly(notification.dueAt ?? "");
 
-    if (!dueDate || dueDate < (isDateOnly ? today : now)) {
+    if (!dueDate || (dateOnly ? notification.dueAt! < today : dueDate < now)) {
       continue;
     }
 
@@ -522,8 +522,12 @@ function addDays(date: Date, days: number) {
   return next;
 }
 
-function startOfDay(date: Date) {
-  const next = new Date(date);
-  next.setHours(0, 0, 0, 0);
-  return next;
+// The calendar day ("2026-12-10") of a moment in the display time zone, so
+// "due today" matches the date the app shows (#401).
+function dayIn(date: Date) {
+  return wallTimeIn(displayTimeZone(), date.getTime()).slice(0, 10);
+}
+
+function isDateOnly(value: string) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value);
 }
