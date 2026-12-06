@@ -1,6 +1,7 @@
 import type { Application, Assessment, Interview } from "../types/application";
 import type { NotificationState, UserSettings } from "../types/settings";
 import { displayTimeZone, parseDateValue, wallTimeIn } from "./dateTime";
+import { createDateStamp } from "./domain";
 import { calculateInterviewDeadline } from "./interviews";
 
 export type ReminderSeverity = "overdue" | "due_today" | "due_soon" | "upcoming";
@@ -47,8 +48,10 @@ export function classifyReminderSeverity(
     return "upcoming";
   }
 
-  const today = dayIn(now);
-  const dueDay = typeof dueAt === "string" && isDateOnly(dueAt) ? dueAt : dayIn(dueDate);
+  // Date-only values are made from this device's day, so they count by it.
+  const dateOnly = typeof dueAt === "string" && isDateOnly(dueAt);
+  const today = dateOnly ? createDateStamp(now) : dayIn(now);
+  const dueDay = dateOnly ? dueAt : dayIn(dueDate);
 
   if (dueDay < today) {
     return "overdue";
@@ -400,7 +403,7 @@ export function selectUpcomingEvent(
   notifications: ReminderNotification[],
   now = new Date(),
 ) {
-  const today = dayIn(now);
+  const today = createDateStamp(now);
   let upcoming: { at: number; notification: ReminderNotification } | undefined;
 
   for (const notification of notifications) {

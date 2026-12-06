@@ -79,6 +79,9 @@ describe("classifyReminderSeverity", () => {
       expect(classifyReminderSeverity("2026-12-10T01:00+08:00", 0, londonMorning)).toBe("upcoming");
       expect(classifyReminderSeverity("2026-12-09T23:00+08:00", 0, londonMorning)).toBe("due_today");
       expect(classifyReminderSeverity("2026-12-09", 0, londonMorning)).toBe("due_today");
+      // A follow-up set for today at 20:00 in London (10 Dec in Singapore)
+      // takes London's date, and is due today, not overdue.
+      expect(classifyReminderSeverity("2026-12-09", 0, new Date("2026-12-09T20:00:00Z"))).toBe("due_today");
     } finally {
       setDisplayTimeZone("");
       vi.unstubAllEnvs();
