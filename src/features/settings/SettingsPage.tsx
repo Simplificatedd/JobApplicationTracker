@@ -24,6 +24,7 @@ import { APPLICATION_TABLE_COLUMNS } from "../applications/ApplicationsTable";
 import { getBackupImportWarning, type BackupImportComparison } from "../../lib/backups";
 import { createDateStamp, DEFAULT_VISIBLE_APPLICATION_COLUMNS } from "../../lib/domain";
 import { deviceTimeZone, timeZoneCity } from "../../lib/dateTime";
+import { downloadBlob } from "../../lib/download";
 import { TimeZoneSelect } from "../../components/TimeZoneSelect";
 import { formatDataSize, getCloudSnapshotSizeWarning, MAX_CLOUD_SNAPSHOT_BYTES } from "../../storage/snapshotSize";
 import type { UserSettings } from "../../types/settings";
@@ -990,16 +991,6 @@ function PreviewCount({ current, incoming, label }: { current: number; incoming:
       </p>
     </div>
   );
-}
-
-function downloadBlob(blob: Blob, fileName: string) {
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-
-  anchor.href = url;
-  anchor.download = fileName;
-  anchor.click();
-  URL.revokeObjectURL(url);
 }
 
 function getErrorMessage(error: unknown) {
