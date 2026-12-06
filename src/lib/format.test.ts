@@ -96,3 +96,15 @@ describe("times entered in another zone (#401)", () => {
     expect(formatDateTime("2026-12-10T14:00+05:30")).toBe("10 Dec 2026, 03:30 pm (02:00 pm GMT+5:30)");
   });
 });
+
+describe("times shown in the zone chosen in Settings (#401)", () => {
+  it("shows a Singapore time in Vietnam time on a Singapore device", async () => {
+    const { formatDate, formatDateTime } = await loadFormatIn("Asia/Singapore");
+    const { setDisplayTimeZone } = await import("./dateTime");
+    setDisplayTimeZone("Asia/Ho_Chi_Minh");
+    expect(formatDateTime("2026-12-10T14:00+08:00")).toBe("10 Dec 2026, 01:00 pm (02:00 pm GMT+8)");
+    expect(formatDateTime("2026-12-10T14:00+07:00")).toBe("10 Dec 2026, 02:00 pm");
+    expect(formatDate("2026-12-10T00:30+08:00")).toBe("09 Dec 2026");
+    setDisplayTimeZone("");
+  });
+});

@@ -12,7 +12,8 @@ import {
   type AssessmentActions,
 } from "../../lib/assessments";
 import { getInlineEditorState, type InlineEditorState } from "../../lib/editIntent";
-import { withLocalOffset } from "../../lib/dateTime";
+import { DateTimeInput } from "../../components/DateTimeInput";
+import { toDateTimeLocal, withLocalOffset } from "../../lib/dateTime";
 import { formatDateTime } from "../../lib/format";
 import { getInterviewTypeLabel } from "../../lib/constants";
 import { getSafeHttpUrl } from "../../lib/urls";
@@ -70,13 +71,13 @@ export function AssessmentsSection({
             type: assessment.type,
             platform: assessment.platform,
             link: assessment.link,
-            receivedAt: toLocal(assessment.receivedAt),
-            deadline: toLocal(assessment.deadline),
-            scheduledStart: toLocal(assessment.scheduledStart),
+            receivedAt: toDateTimeLocal(assessment.receivedAt),
+            deadline: toDateTimeLocal(assessment.deadline),
+            scheduledStart: toDateTimeLocal(assessment.scheduledStart),
             timeLimitMinutes: assessment.timeLimitMinutes,
             proctored: assessment.proctored,
             progress: assessment.progress,
-            submittedAt: toLocal(assessment.submittedAt),
+            submittedAt: toDateTimeLocal(assessment.submittedAt),
             result: assessment.result,
             score: assessment.score,
             notes: assessment.notes,
@@ -297,21 +298,17 @@ export function AssessmentsSection({
                 </label>
                 {fixedTime ? (
                   <Field label="Scheduled start">
-                    <input
-                      className="field-control"
-                      type="datetime-local"
+                    <DateTimeInput
                       value={draft.scheduledStart ?? ""}
-                      onChange={(e) => update("scheduledStart", e.target.value)}
+                      onChange={(value) => update("scheduledStart", value)}
                     />
                   </Field>
                 ) : null}
                 {draft.progress === "submitted" || draft.submittedAt ? (
                   <Field label="Submitted at">
-                    <input
-                      className="field-control"
-                      type="datetime-local"
+                    <DateTimeInput
                       value={draft.submittedAt ?? ""}
-                      onChange={(e) => update("submittedAt", e.target.value)}
+                      onChange={(value) => update("submittedAt", value)}
                     />
                   </Field>
                 ) : null}
@@ -579,13 +576,6 @@ function Detail({ label, value }: { label: string; value?: string }) {
 function dateLabel(value?: string) {
   return value ? formatDateTime(value) : undefined;
 }
-function toLocal(value?: string) {
-  if (!value) return "";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
 export function assessmentDraftToInput(
   draft: AssessmentInput,
   original?: Assessment,
@@ -594,7 +584,7 @@ export function assessmentDraftToInput(
   const preservedDate = (
     key: "receivedAt" | "deadline" | "scheduledStart" | "submittedAt",
   ) =>
-    original && toLocal(original[key]) === (draft[key] ?? "")
+    original && toDateTimeLocal(original[key]) === (draft[key] ?? "")
       ? original[key]
       : date(draft[key]);
   return {
@@ -618,10 +608,10 @@ export function assessmentDraftToUpdate(
   const input = assessmentDraftToInput(draft, original);
   const initial = assessmentDraftToInput({
     ...original,
-    receivedAt: toLocal(original.receivedAt),
-    deadline: toLocal(original.deadline),
-    scheduledStart: toLocal(original.scheduledStart),
-    submittedAt: toLocal(original.submittedAt),
+    receivedAt: toDateTimeLocal(original.receivedAt),
+    deadline: toDateTimeLocal(original.deadline),
+    scheduledStart: toDateTimeLocal(original.scheduledStart),
+    submittedAt: toDateTimeLocal(original.submittedAt),
   }, original);
   return Object.fromEntries(
     Object.entries(input).filter(([key, value]) =>

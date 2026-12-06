@@ -16,6 +16,8 @@ export interface UserSettings {
   betaAnalyticsEnabled: boolean;
   enableQuickLocation: boolean;
   quickLocation: string;
+  // IANA name such as "Asia/Singapore"; empty follows this device (#401).
+  timeZone: string;
 }
 
 export interface NotificationState {

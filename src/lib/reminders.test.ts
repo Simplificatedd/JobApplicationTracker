@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Application, Interview } from "../types/application";
+import { setDisplayTimeZone } from "./dateTime";
 import { DEFAULT_USER_SETTINGS } from "./domain";
 import {
   calculateFollowUpDueDate,
@@ -66,6 +67,25 @@ describe("classifyReminderSeverity", () => {
 
   it("treats invalid date stamps as upcoming instead of rolling them over", () => {
     expect(classifyReminderSeverity("2026-02-31", 3, now)).toBe("upcoming");
+  });
+
+  it("counts days in the Settings time zone, not this device's (#401)", () => {
+    vi.stubEnv("TZ", "Europe/London");
+    setDisplayTimeZone("Asia/Singapore");
+    try {
+      // 10:00 on 9 Dec in London is 18:00 in Singapore; 01:00 on 10 Dec in
+      // Singapore is tomorrow there, as the app shows it.
+      const londonMorning = new Date("2026-12-09T10:00:00Z");
+      expect(classifyReminderSeverity("2026-12-10T01:00+08:00", 0, londonMorning)).toBe("upcoming");
+      expect(classifyReminderSeverity("2026-12-09T23:00+08:00", 0, londonMorning)).toBe("due_today");
+      expect(classifyReminderSeverity("2026-12-09", 0, londonMorning)).toBe("due_today");
+      // A follow-up set for today at 20:00 in London (10 Dec in Singapore)
+      // takes London's date, and is due today, not overdue.
+      expect(classifyReminderSeverity("2026-12-09", 0, new Date("2026-12-09T20:00:00Z"))).toBe("due_today");
+    } finally {
+      setDisplayTimeZone("");
+      vi.unstubAllEnvs();
+    }
   });
 });
 
