@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { APPLICATION_STATUSES, STATUS_TONE } from "../../lib/constants";
+import { JOB_TYPE_LABELS, WORK_MODE_LABELS } from "../../lib/domain";
 import {
   APPLICATION_OUTCOME_PATH_LABELS,
   type ApplicationOutcomePath,
@@ -169,18 +170,19 @@ export const RESPONSE_TIME_SHORT_LABELS: Record<string, string> = {
   "Over 2 months": "2+ mo",
 };
 
+// Keyed by the shared labels the charts show, so a rename can't drop a colour.
 export const WORK_MODE_COLORS: Record<string, string> = {
-  Remote: "var(--chart-1)",
-  Hybrid: "var(--chart-2)",
-  Onsite: "var(--chart-3)",
+  [WORK_MODE_LABELS.remote]: "var(--chart-1)",
+  [WORK_MODE_LABELS.hybrid]: "var(--chart-2)",
+  [WORK_MODE_LABELS.onsite]: "var(--chart-3)",
 };
 
 export const JOB_TYPE_COLORS: Record<string, string> = {
-  Internship: "var(--chart-1)",
-  "Part Time": "var(--chart-2)",
-  "Full Time": "var(--chart-3)",
-  Contract: "var(--chart-4)",
-  Other: "var(--chart-5)",
+  [JOB_TYPE_LABELS.internship]: "var(--chart-1)",
+  [JOB_TYPE_LABELS["part-time"]]: "var(--chart-2)",
+  [JOB_TYPE_LABELS["full-time"]]: "var(--chart-3)",
+  [JOB_TYPE_LABELS.contract]: "var(--chart-4)",
+  [JOB_TYPE_LABELS.other]: "var(--chart-5)",
 };
 
 export function fromColorMap(colors: Record<string, string>): ColorFor {

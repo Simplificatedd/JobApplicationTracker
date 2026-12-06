@@ -117,7 +117,7 @@ export function FollowUpScheduleControls({
           Clear date
         </button>
       ) : (
-        <p className="text-xs text-muted">No Follow-Up</p>
+        <p className="text-xs text-muted">No follow-up</p>
       )}
 
       {error ? (

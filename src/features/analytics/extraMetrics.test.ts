@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Activity, Application } from "../../types/application";
+import type { Activity, Application, Assessment } from "../../types/application";
 import {
   countTopValues,
   deriveAppliedByWeekday,
+  deriveAssessmentTypes,
+  deriveJobTypeMix,
   deriveResponseRateBySource,
   deriveStatusTransitions,
   deriveTimeToFirstResponse,
@@ -53,6 +55,16 @@ describe("composition metrics", () => {
     ).toEqual([
       { label: "Not set", value: 1 },
       { label: "Remote", value: 1 },
+    ]);
+  });
+
+  it("labels job and assessment types as the forms do, in sentence case (#326)", () => {
+    expect(deriveJobTypeMix([application({ jobType: "part-time" })])).toEqual([{ label: "Part-time", value: 1 }]);
+    expect(
+      deriveAssessmentTypes([{ type: "numerical-reasoning" }, { type: "unknown" }] as Assessment[]),
+    ).toEqual([
+      { label: "Not set", value: 1 },
+      { label: "Numerical reasoning", value: 1 },
     ]);
   });
 

@@ -216,6 +216,12 @@ that file from the same section after signing in to the new one.
 Issues and pull requests are welcome. Keep commits small and focused, and make
 sure `npm run check` passes before opening a pull request.
 
+Write UI text in sentence case: "Job title", "No follow-up", "Job title is
+required." Small uppercase labels, such as table headers, get their capitals
+from CSS (`uppercase`), not from the text. Application statuses ("Awaiting
+Response", "Online Assessment") are stored values, so they keep their
+capitals.
+
 ### Tech stack and source layout
 
 The frontend uses React, TypeScript, Vite and Tailwind CSS, with Lucide icons.

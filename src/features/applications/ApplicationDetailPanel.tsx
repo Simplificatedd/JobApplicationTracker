@@ -250,7 +250,7 @@ export function ApplicationDetailPanel({
 
   async function saveChanges() {
     if (!draft.jobTitle.trim()) {
-      setTitleError("Job Title is required.");
+      setTitleError("Job title is required.");
       return;
     }
 
@@ -849,7 +849,7 @@ function ReadOnlyDetails({
                   : "Compulsory / Date required"
                 : application.followUpDate
                   ? `Optional / ${formatDate(application.followUpDate)}`
-                  : "No Follow-Up"
+                  : "No follow-up"
             }
           />
           <DetailRow
