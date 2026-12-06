@@ -1,7 +1,9 @@
 import { DateTimeInput } from "../../components/DateTimeInput";
 import { toDateTimeDraft } from "../../lib/dateTime";
 import { confirmAction } from "../../components/AppDialogs";
-import { ArrowRightLeft, ExternalLink, Pencil, Plus, Trash2, X } from "lucide-react";
+import { ArrowRightLeft, CalendarPlus, Download, ExternalLink, Pencil, Plus, Trash2, X } from "lucide-react";
+import { buildInterviewCalendarEvent, icsFileName, toGoogleCalendarUrl, toIcs } from "../../lib/calendar";
+import { downloadBlob } from "../../lib/download";
 import { type Dispatch, type SetStateAction, useEffect, useId, useState } from "react";
 import { useEditorFocus } from "../../hooks/useEditorFocus";
 import {
@@ -264,6 +266,10 @@ function InterviewCard({
   onEdit: () => void;
 }) {
   const safeMeetingUrl = getSafeHttpUrl(interview.meetingUrl);
+  const calendarEvent = buildInterviewCalendarEvent(interview, application);
+  const name = interview.round ? `Round ${interview.round} interview` : "interview";
+  const actionClass =
+    "touch-target inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-border px-3 text-sm font-semibold text-foreground hover:bg-slate-50 max-md:min-h-11";
 
   return (
     <article className="rounded-lg border border-border bg-surface-raised p-3">
@@ -328,15 +334,47 @@ function InterviewCard({
           <InterviewDetail label="Link" />
         )}
       </div>
-      {!application.archivedAt ? (
-        <button
-          className="touch-target mt-3 inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-border px-3 text-sm font-semibold text-foreground hover:bg-slate-50 max-md:min-h-11"
-          onClick={() => void onConvert()}
-          type="button"
-        >
-          <ArrowRightLeft aria-hidden="true" size={16} />
-          Convert to assessment
-        </button>
+      {calendarEvent || !application.archivedAt ? (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {calendarEvent ? (
+            <>
+              <a
+                aria-label={`Add ${name} to Google Calendar`}
+                className={actionClass}
+                href={toGoogleCalendarUrl(calendarEvent)}
+                rel="noopener noreferrer"
+                target="_blank"
+              >
+                <CalendarPlus aria-hidden="true" size={16} />
+                Google Calendar
+              </a>
+              <button
+                aria-label={`Download ${name} as a calendar file`}
+                className={actionClass}
+                onClick={() =>
+                  downloadBlob(
+                    new Blob([toIcs(calendarEvent)], { type: "text/calendar;charset=utf-8" }),
+                    icsFileName(calendarEvent, application.company),
+                  )
+                }
+                type="button"
+              >
+                <Download aria-hidden="true" size={16} />
+                Download .ics
+              </button>
+            </>
+          ) : null}
+          {!application.archivedAt ? (
+            <button
+              className={actionClass}
+              onClick={() => void onConvert()}
+              type="button"
+            >
+              <ArrowRightLeft aria-hidden="true" size={16} />
+              Convert to assessment
+            </button>
+          ) : null}
+        </div>
       ) : null}
       {interview.notes ? (
         <p className="mt-3 whitespace-pre-wrap text-sm text-foreground">
