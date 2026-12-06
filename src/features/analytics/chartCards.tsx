@@ -177,8 +177,8 @@ export const WORK_MODE_COLORS: Record<string, string> = {
 
 export const JOB_TYPE_COLORS: Record<string, string> = {
   Internship: "var(--chart-1)",
-  "Part Time": "var(--chart-2)",
-  "Full Time": "var(--chart-3)",
+  "Part-time": "var(--chart-2)",
+  "Full-time": "var(--chart-3)",
   Contract: "var(--chart-4)",
   Other: "var(--chart-5)",
 };

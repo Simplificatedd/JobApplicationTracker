@@ -1,4 +1,6 @@
+import { assessmentLabel } from "../../lib/assessments";
 import { getInterviewTypeLabel } from "../../lib/constants";
+import { JOB_TYPE_LABELS, WORK_MODE_LABELS } from "../../lib/domain";
 import { parseDateValue } from "../../lib/dateTime";
 import type {
   Activity,
@@ -52,16 +54,6 @@ export function countTopValues(
   return [...kept, { label: OTHER_LABEL, value: otherTotal }];
 }
 
-export function formatOptionLabel(value?: string) {
-  if (!value || value === "unknown") {
-    return undefined;
-  }
-
-  return value
-    .split(/[-_]/g)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(" ");
-}
 
 // Open-ended breakdowns return every value; the chart shows the top rows and
 // lets the reader expand the rest.
@@ -81,13 +73,13 @@ export function deriveTopCompanies(applications: Application[]) {
 
 export function deriveWorkModeMix(applications: Application[]) {
   return countTopValues(
-    applications.map((application) => formatOptionLabel(application.workMode)),
+    applications.map((application) => application.workMode === "unknown" ? undefined : WORK_MODE_LABELS[application.workMode]),
   );
 }
 
 export function deriveJobTypeMix(applications: Application[]) {
   return countTopValues(
-    applications.map((application) => formatOptionLabel(application.jobType)),
+    applications.map((application) => application.jobType ? JOB_TYPE_LABELS[application.jobType] : undefined),
   );
 }
 
@@ -102,7 +94,7 @@ export function deriveInterviewTypes(interviews: Interview[]) {
 
 export function deriveAssessmentTypes(assessments: Assessment[]) {
   return countTopValues(
-    assessments.map((item) => formatOptionLabel(item.type)),
+    assessments.map((item) => item.type === "unknown" ? undefined : assessmentLabel(item.type)),
     Infinity,
   );
 }
