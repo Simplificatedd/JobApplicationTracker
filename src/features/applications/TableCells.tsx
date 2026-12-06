@@ -131,7 +131,7 @@ export function FollowUpCell({
               ? formatDate(application.followUpDate)
               : application.followUpNeeded
                 ? "Date required"
-                : "No Follow-Up"}
+                : "No follow-up"}
           </span>
           <span className="mt-1 block truncate text-xs text-muted">
             {application.followUpNeeded ? "Compulsory" : "Optional"}

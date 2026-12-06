@@ -141,13 +141,13 @@ describe("Actions column header (#308)", () => {
     const { all } = renderTable(926);
     expect(sortButton(header(all, "Actions"))).toBeUndefined();
     expect(header(all, "Actions").props["aria-sort"]).toBeUndefined();
-    expect(sortButton(header(all, "Job Title"))).toBeDefined();
+    expect(sortButton(header(all, "Job title"))).toBeDefined();
   });
 
   it("has no resize handle and ignores a saved width, while other columns still resize", () => {
     const { all, colWidths, separator } = renderTable(926, { ...DEFAULT_COLUMN_WIDTHS, actions: 300 });
     expect(separator("Actions")).toBeUndefined();
-    expect(separator("Job Title")).toBeDefined();
+    expect(separator("Job title")).toBeDefined();
     expect(colWidths.at(-1)).toBe(DEFAULT_COLUMN_WIDTHS.actions);
     expect(all.some((e) => e.type === "th" && e.props.title === "Actions")).toBe(true);
   });
@@ -155,7 +155,7 @@ describe("Actions column header (#308)", () => {
   it("resizes other columns as if Actions had its default width", () => {
     const resize = (columnWidths: typeof DEFAULT_COLUMN_WIDTHS) => {
       const { onColumnWidthsChange, separator } = renderTable(1566, columnWidths);
-      (separator("Job Title").props.onKeyDown as (event: { key: string }) => void)({ key: "ArrowRight" });
+      (separator("Job title").props.onKeyDown as (event: { key: string }) => void)({ key: "ArrowRight" });
       return onColumnWidthsChange.mock.calls[0][0] as typeof DEFAULT_COLUMN_WIDTHS;
     };
     const fromOldWidth = resize({ ...DEFAULT_COLUMN_WIDTHS, actions: 300 });
@@ -305,7 +305,7 @@ describe("pinned column edges", () => {
 
     expect(viewport.props["data-pinned-edge-start"]).toBe(false);
     expect(viewport.props["data-pinned-edge-end"]).toBe(false);
-    expect(header("Job Title").props.className).toContain("sticky left-0 [[data-pinned-edge-start=true]_&]:shadow-");
+    expect(header("Job title").props.className).toContain("sticky left-0 [[data-pinned-edge-start=true]_&]:shadow-");
     expect(header("Actions").props.className).toContain("sticky right-0 [[data-pinned-edge-end=true]_&]:shadow-");
     expect(header("Company").props.className).not.toContain("data-pinned-edge");
   });

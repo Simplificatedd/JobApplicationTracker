@@ -189,8 +189,8 @@ describe("Edit job title (#302)", () => {
   it("stops a save with a blank title before anything is sent", () => {
     const save = source.slice(source.indexOf("async function saveChanges()"));
 
-    expect(save.indexOf('setTitleError("Job Title is required.")')).toBeGreaterThan(-1);
-    expect(save.indexOf('setTitleError("Job Title is required.")')).toBeLessThan(save.indexOf("await onUpdate("));
+    expect(save.indexOf('setTitleError("Job title is required.")')).toBeGreaterThan(-1);
+    expect(save.indexOf('setTitleError("Job title is required.")')).toBeLessThan(save.indexOf("await onUpdate("));
   });
 
   it("marks the title as required like Add job", () => {

@@ -315,7 +315,7 @@ export function AddApplicationModal({
     const trimmedTitle = form.jobTitle.trim();
 
     if (!trimmedTitle) {
-      setTitleError("Job Title is required.");
+      setTitleError("Job title is required.");
       document.getElementById("add-job-title")?.focus();
       return;
     }
