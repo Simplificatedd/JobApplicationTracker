@@ -36,7 +36,7 @@ describe("add an interview to a calendar (#391)", () => {
     expect(google).toContain('href="https://calendar.google.com/calendar/render?action=TEMPLATE');
     expect(google).toContain('target="_blank"');
     expect(google).toContain('rel="noopener noreferrer"');
-    expect(markup).toContain('aria-label="Download Round 2 interview as a calendar file"');
+    expect(markup).toContain('aria-label="Download .ics for Round 2 interview"');
   });
 
   it("still offers it on an archived job", () => {

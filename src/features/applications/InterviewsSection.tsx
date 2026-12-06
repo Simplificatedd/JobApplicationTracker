@@ -349,7 +349,7 @@ function InterviewCard({
                 Google Calendar
               </a>
               <button
-                aria-label={`Download ${name} as a calendar file`}
+                aria-label={`Download .ics for ${name}`}
                 className={actionClass}
                 onClick={() =>
                   downloadBlob(
