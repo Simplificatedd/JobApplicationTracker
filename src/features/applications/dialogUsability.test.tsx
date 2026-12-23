@@ -1010,10 +1010,11 @@ it("replaces cloud data from a backup only after the restore is confirmed", asyn
 it("shows a failed contact delete on the contact's card until the next action (#411)", async () => {
   const onDeleteContact = vi.fn().mockResolvedValue({ ok: false, error: "Contact changed in another session." });
   const contact = { id: "c1", applicationId: application.id, name: "Sam", createdAt: "", updatedAt: "" };
+  const onUpdateContact = vi.fn().mockResolvedValue({ ok: false, error: "Could not save." });
   const card = () => render(() => {
     const element = named(ContactsPanel({
       application, contacts: [contact], displayMode: "modal", onAddContact: vi.fn(), onClose: vi.fn(),
-      onDeleteContact, onUpdateContact: vi.fn(),
+      onDeleteContact, onUpdateContact,
     }), "ContactCard");
     return call(element.type, element.props);
   });
@@ -1027,7 +1028,10 @@ it("shows a failed contact delete on the contact's card until the next action (#
 
   call(press("Edit contact"));
   expect(alert()).toBeUndefined();
+  await call(press("Confirm contact edit"));
+  expect(alert()).toBe("Could not save.");
   call(press("Cancel contact edit"));
+  expect(alert()).toBeUndefined();
   onDeleteContact.mockResolvedValue({ ok: true });
   call(press("Delete contact")); await answerConfirm(true);
   expect(onDeleteContact).toHaveBeenCalledTimes(2);
