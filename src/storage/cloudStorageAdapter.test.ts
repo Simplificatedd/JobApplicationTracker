@@ -5,7 +5,9 @@ import {
   DEFAULT_NOTIFICATION_STATE,
   DEFAULT_USER_SETTINGS,
 } from "../lib/domain";
-import type { Application, ResumeMetadata } from "../types/application";
+import { assessmentFromInterview, createAssessment } from "../lib/assessments";
+import { interview } from "../test/assessmentFixtures";
+import type { Application, AssessmentUpdate, ResumeMetadata } from "../types/application";
 import {
   CloudApiError,
   CloudRevisionConflictError,
@@ -21,6 +23,7 @@ import { createIndexedDbStorageAdapter } from "./indexedDbAdapter";
 import { StorageConflictError } from "./mutationRebase";
 import {
   TRACKER_DATA_VERSION,
+  type StorageMutation,
   type StorageSnapshot,
 } from "./StorageAdapter";
 import { CLOUD_SNAPSHOT_SIZE_MESSAGE } from "./snapshotSize";
@@ -315,6 +318,36 @@ describe("cloud storage adapter", () => {
       applications: [{ company: "Updated Co" }],
       contacts: [],
     });
+  });
+
+  it("un-dismisses an interview or assessment reminder only when its own date changes (#407)", () => {
+    const round = { ...interview(1), dateTime: "2026-12-24T21:50+08:00", deadline: "2026-12-23T12:00:00.000Z" };
+    const input = { applicationId: round.applicationId, type: "coding", proctored: "no", progress: "not-started", result: "pending", scheduledStart: "2026-12-24T10:00+08:00", deadline: "2026-12-26T10:00+08:00" } as const;
+    const assessment = { ...createAssessment(input, [], round.createdAt), id: "test" };
+    const migrated = { ...assessment, id: "round-2", number: 2, legacyInterview: interview(2) };
+    const ids = [
+      "interview:app-1:round-1", "deadline:app-1:round-1",
+      "assessment_start:app-1:test", "assessment_deadline:app-1:test",
+      "interview:app-1:round-2", "deadline:app-1:round-2", "follow_up:app-1:2026-12-20",
+    ];
+    const initial: StorageSnapshot = {
+      ...createSnapshot([application]), interviews: [round], assessments: [assessment, migrated],
+      notificationState: { dismissedNotificationIds: ids },
+    };
+    const dropped = (mutation: StorageMutation) => {
+      const kept = applyStorageMutation(initial, mutation).notificationState.dismissedNotificationIds;
+      return ids.filter((id) => !kept.includes(id));
+    };
+    const patch = (id: string, changes: AssessmentUpdate) => dropped({ assessmentUpdates: [{ id, changes, updatedAt: "2026-12-23T00:00:00.000Z" }] });
+
+    expect(dropped({ interviews: [{ ...round, notes: "Bring ID" }] })).toEqual([]);
+    expect(dropped({ interviews: [{ ...round, dateTime: "2026-12-24T13:50:00.000Z" }] })).toEqual([]);
+    expect(dropped({ interviews: [{ ...round, dateTime: "2026-12-26T15:00+08:00" }] })).toEqual([ids[0]]);
+    expect(dropped({ interviews: [{ ...round, deadline: "2026-12-25T12:00:00.000Z" }] })).toEqual([ids[1]]);
+    expect(patch("test", { scheduledStart: "2026-12-25T10:00+08:00" })).toEqual([ids[2]]);
+    expect(patch("test", { deadline: "2026-12-27T10:00+08:00" })).toEqual([ids[3]]);
+    expect(patch("round-2", { scheduledStart: "2026-12-25T10:00+08:00", deadline: "2026-12-27T10:00+08:00" })).toEqual([ids[4], ids[5]]);
+    expect(dropped({ assessments: [assessmentFromInterview(round, 3)], creates: { assessments: [round.id] }, deleteInterviewIds: [round.id] })).toEqual([]);
   });
 
   it("migrates the existing IndexedDB snapshot and resume bytes on first sign-in", async () => {

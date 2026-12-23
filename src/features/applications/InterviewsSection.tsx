@@ -227,6 +227,7 @@ export function InterviewsSection({
           sortedInterviews.map((interview) => (
             <InterviewCard
               application={application}
+              disabled={Boolean(draft)}
               interview={interview}
               key={interview.id}
               onConvert={async () => {
@@ -255,11 +256,14 @@ export function InterviewsSection({
 function InterviewCard({
   onConvert,
   application,
+  disabled,
   interview,
   onDelete,
   onEdit,
 }: {
   application: Application;
+  // While a draft is open: a second Edit would replace it without asking (#408).
+  disabled: boolean;
   interview: Interview;
   onConvert: () => Promise<void>;
   onDelete: () => void;
@@ -269,7 +273,7 @@ function InterviewCard({
   const calendarEvent = buildInterviewCalendarEvent(interview, application);
   const name = interview.round ? `Round ${interview.round} interview` : "interview";
   const actionClass =
-    "touch-target inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-border px-3 text-sm font-semibold text-foreground hover:bg-slate-50 max-md:min-h-11";
+    "touch-target inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-border px-3 text-sm font-semibold text-foreground hover:bg-slate-50 disabled:opacity-60 max-md:min-h-11";
 
   return (
     <article className="rounded-lg border border-border bg-surface-raised p-3">
@@ -287,7 +291,8 @@ function InterviewCard({
           <div className="flex shrink-0 gap-1">
             <button
               aria-label="Edit interview"
-              className="icon-button"
+              className="icon-button disabled:opacity-60"
+              disabled={disabled}
               onClick={onEdit}
               type="button"
             >
@@ -295,7 +300,8 @@ function InterviewCard({
             </button>
             <button
               aria-label="Delete interview"
-              className="icon-button text-destructive"
+              className="icon-button text-destructive disabled:opacity-60"
+              disabled={disabled}
               onClick={onDelete}
               type="button"
             >
@@ -367,6 +373,7 @@ function InterviewCard({
           {!application.archivedAt ? (
             <button
               className={actionClass}
+              disabled={disabled}
               onClick={() => void onConvert()}
               type="button"
             >
