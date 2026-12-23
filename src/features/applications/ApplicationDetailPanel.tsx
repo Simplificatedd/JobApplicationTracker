@@ -560,7 +560,7 @@ export function ApplicationDetailPanel({
           </div>
         ) : null}
 
-        {actionError ? <p className="px-4 py-2 text-sm font-medium text-destructive" role="alert">{actionError}</p> : null}
+        {actionError ? <p className="px-4 py-2 text-sm font-medium text-destructive" role="alert"><LinkifiedText text={actionError} /></p> : null}
         <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6">
           {isEditing ? (
             <EditForm
@@ -948,7 +948,7 @@ function ReadOnlyDetails({
       <Fragment key="schedule">
         {statusChangeError ? (
           <p className="text-sm font-medium text-destructive" role="alert">
-            {statusChangeError}
+            <LinkifiedText text={statusChangeError} />
           </p>
         ) : null}
         <AssessmentsSection
@@ -1616,7 +1616,7 @@ function DocumentDetail({
           </div>
           {error ? (
             <p className="mt-2 text-sm font-medium text-destructive" role="alert">
-              {error}
+              <LinkifiedText text={error} />
             </p>
           ) : null}
         </>
@@ -1758,7 +1758,7 @@ function InlineTextSection({
           />
           {error ? (
             <p className="text-sm font-medium text-destructive" role="alert">
-              {error}
+              <LinkifiedText text={error} />
             </p>
           ) : null}
           <div className="flex justify-end gap-2">

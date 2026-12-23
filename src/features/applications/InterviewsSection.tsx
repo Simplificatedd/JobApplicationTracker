@@ -1,6 +1,7 @@
 import { DateTimeInput } from "../../components/DateTimeInput";
 import { toDateTimeDraft } from "../../lib/dateTime";
 import { confirmAction } from "../../components/AppDialogs";
+import { LinkifiedText } from "../../components/LinkifiedText";
 import { ArrowRightLeft, CalendarPlus, Download, ExternalLink, Pencil, Plus, Trash2, X } from "lucide-react";
 import { buildInterviewCalendarEvent, icsFileName, toGoogleCalendarUrl, toIcs } from "../../lib/calendar";
 import { downloadBlob } from "../../lib/download";
@@ -214,7 +215,7 @@ export function InterviewsSection({
 
       {error && !editingId ? (
         <p className="mt-3 text-sm font-medium text-destructive" role="alert">
-          {error}
+          <LinkifiedText text={error} />
         </p>
       ) : null}
 
@@ -581,7 +582,7 @@ function InterviewForm({
       </div>
       {error ? (
         <p className="mt-3 text-sm font-medium text-destructive" role="alert">
-          {error}
+          <LinkifiedText text={error} />
         </p>
       ) : null}
       <div className="mt-4 flex justify-end gap-2">

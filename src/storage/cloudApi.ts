@@ -68,6 +68,9 @@ export function createCloudApiClient(
         const response = await fetcher(`${baseUrl}${path}`, {
           ...init,
           credentials: "same-origin",
+          // Access answers an expired sign-in with a redirect to its login page. Following
+          // it fails like a lost connection; stopping here shows the API was never reached.
+          redirect: "manual",
           headers: {
             Accept: "application/json",
             ...(init.method === "PUT" || init.method === "DELETE"
@@ -107,6 +110,13 @@ export function createCloudApiClient(
   async function requireSuccess(response: Response) {
     if (response.ok) {
       return response;
+    }
+
+    if (response.status === 401 || response.type === "opaqueredirect") {
+      throw new CloudApiError(
+        `Your sign-in has expired. Keep this page open, sign in again at ${window.location.origin}/ and then try again here.`,
+        401,
+      );
     }
 
     let message = `Cloud storage request failed (${response.status}).`;

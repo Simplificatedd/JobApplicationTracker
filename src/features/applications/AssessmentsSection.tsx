@@ -1,4 +1,5 @@
 import { confirmAction } from "../../components/AppDialogs";
+import { LinkifiedText } from "../../components/LinkifiedText";
 import { ExternalLink, Pencil, Plus, Trash2 } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { useEditorFocus } from "../../hooks/useEditorFocus";
@@ -390,7 +391,7 @@ export function AssessmentsSection({
       ) : null}
       {error ? (
         <p role="alert" className="mt-3 text-sm text-destructive">
-          {error}
+          <LinkifiedText text={error} />
         </p>
       ) : null}
       <div className="mt-3 grid gap-3">

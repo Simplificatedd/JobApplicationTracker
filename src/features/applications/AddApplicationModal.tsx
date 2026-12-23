@@ -1,5 +1,6 @@
 import { DateTimeInput } from "../../components/DateTimeInput";
 import { confirmAction } from "../../components/AppDialogs";
+import { LinkifiedText } from "../../components/LinkifiedText";
 import { MapPin, Upload, X } from "lucide-react";
 import { useState } from "react";
 import {
@@ -1094,7 +1095,7 @@ export function AddApplicationModal({
         <div className="flex flex-wrap justify-end gap-2 border-t border-border px-4 py-4 max-md:grid max-md:grid-cols-2 max-md:py-3 sm:px-6">
           {saveError ? (
             <p className="basis-full text-sm font-medium text-destructive max-md:col-span-2" role="alert">
-              {saveError}
+              <LinkifiedText text={saveError} />
             </p>
           ) : null}
           <button

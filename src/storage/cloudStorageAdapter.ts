@@ -441,8 +441,9 @@ export function createCloudStorageAdapter({
     } catch (error) {
       assertActive(generation);
       if (error instanceof CloudApiError && error.status === 412) accountChanged();
-      // Still stop everything: the next sign-in may be a different account.
-      if (error instanceof CloudApiError && account && (error.status === 401 || error.status === 403)) {
+      // A 401 keeps the page and its unsaved edits (#371): after signing in again,
+      // a different account is still caught by verifyAccount or the server's 412.
+      if (error instanceof CloudApiError && account && error.status === 403) {
         accountChanged(SESSION_EXPIRED_MESSAGE);
       }
       throw error;

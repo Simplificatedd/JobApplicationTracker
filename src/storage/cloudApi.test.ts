@@ -162,19 +162,25 @@ describe("cloud API client", () => {
     expect(fetcher).toHaveBeenCalledTimes(2);
   });
 
-  it("does not retry authentication failures", async () => {
-    const fetcher = vi
-      .fn<typeof fetch>()
-      .mockResolvedValue(
-        Response.json({ error: "Sign in again." }, { status: 401 }),
-      );
+  it.each([
+    ["a 401", Response.json({ error: "Session invalid." }, { status: 401 })],
+    // What fetch returns for Access's login redirect; it can't be built directly.
+    ["a login redirect", { ok: false, status: 0, type: "opaqueredirect" } as Response],
+  ])("reports an expired sign-in once, never as an uncertain save, on %s (#371)", async (_, response) => {
+    vi.stubGlobal("window", { location: { origin: "https://tracker.example" } });
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(response);
     const client = createCloudApiClient({ fetcher, retryDelays: [0, 0] });
-
-    await expect(client.getSession()).rejects.toMatchObject({
-      message: "Sign in again.",
+    const expired = {
+      message: "Your sign-in has expired. Keep this page open, sign in again at https://tracker.example/ and then try again here.",
       status: 401,
-    } satisfies Partial<CloudApiError>);
-    expect(fetcher).toHaveBeenCalledTimes(1);
+    } satisfies Partial<CloudApiError>;
+
+    await expect(client.getSession()).rejects.toMatchObject(expired);
+    await expect(client.getState("student-id")).rejects.toMatchObject(expired);
+    await expect(client.saveState(snapshot, 3, "student-id")).rejects.toMatchObject(expired);
+    expect(fetcher).toHaveBeenCalledTimes(3);
+    for (const [, init] of fetcher.mock.calls) expect(init?.redirect).toBe("manual");
+    vi.unstubAllGlobals();
   });
 
   it("says could not be reached only for connection failures (#355)", async () => {

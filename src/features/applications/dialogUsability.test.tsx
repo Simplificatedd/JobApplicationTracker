@@ -54,9 +54,10 @@ function elements(node: unknown): Element[] {
 function text(node: unknown): string {
   if (typeof node === "string") return node;
   if (Array.isArray(node)) return node.map(text).join("");
-  if (node && typeof node === "object" && "props" in node) return text((node as Element).props.children);
+  if (node && typeof node === "object" && "props" in node) return text((node as Element).props.text ?? (node as Element).props.children);
   return "";
 }
+const alertText = (node: unknown) => { const alert = elements(node).find(e => e.props.role === "alert"); return alert && text(alert); };
 const named = (node: unknown, name: string) => elements(node).find(e => typeof e.type === "function" && e.type.name === name)!;
 const button = (node: unknown, label: string) => elements(node).find(e => e.type === "button" && text(e.props.children).trim() === label)!;
 function render<T>(component: () => T): T { host.cursor = 0; const tree = component(); host.effects.splice(0).forEach(effect => effect()); return tree; }
@@ -224,7 +225,7 @@ it("shows a rejected edit at the top of the panel, not under documents nobody ch
   call(button(view(), "Edit").props.onClick);
   const setDraft = named(view(), "EditForm").props.setDraft;
   call(setDraft, (draft: object) => ({ ...draft, dateApplied: "1026-12-03" }));
-  const alert = () => elements(view()).find(e => e.props.role === "alert")?.props.children;
+  const alert = () => alertText(view());
   await call(button(view(), "Save").props.onClick);
   expect(alert()).toBe("The year 1026 looks like a mistake.");
   expect(named(view(), "EditForm").props).toMatchObject({ resumeUploadError: "", coverLetterUploadError: "" });
@@ -699,7 +700,7 @@ describe("status prompt after removing the last interview or assessment (#228)",
     (props.onUpdate as Mock).mockResolvedValue({ ok: false, error: "Status changed in another session." });
     await deleteInterview("round-1");
     call(prompt().props.onConfirm); await Promise.resolve(); await Promise.resolve();
-    expect(elements(view()).find(e => e.props.role === "alert")?.props.children).toBe("Status changed in another session.");
+    expect(alertText(view())).toBe("Status changed in another session.");
     // A conflict loads the other session's status; the error stays until the next attempt.
     props.application = { ...application, status: "Offered" };
     expect(elements(view()).find(e => e.props.role === "alert")).toBeDefined();
@@ -971,7 +972,7 @@ describe("Edit notes in the detail panel (#288)", () => {
     call(button(notes(), "Edit notes").props.onClick);
     type("Mine");
     await call(button(notes(), "Save notes").props.onClick);
-    expect(elements(notes()).find(e => e.props.role === "alert")?.props.children).toBe("Notes changed in another session.");
+    expect(alertText(notes())).toBe("Notes changed in another session.");
     expect(textarea()!.props.value).toBe("Mine");
   });
 
@@ -1029,13 +1030,14 @@ it("shows a failed contact delete on the contact's card until the next action (#
     }), "ContactCard");
     return call(element.type, element.props);
   });
-  const alert = () => elements(card()).find(e => e.props.role === "alert")?.props.children;
+  const alert = () => alertText(card());
   const press = (label: string) => elements(card()).find(e => e.type === "button" && text(e.props.children).trim() === label)!.props.onClick;
 
   call(press("Delete contact")); await answerConfirm(false);
   expect(onDeleteContact).not.toHaveBeenCalled();
   call(press("Delete contact")); await answerConfirm(true);
   expect(alert()).toBe("Contact changed in another session.");
+  expect(named(card(), "LinkifiedText")).toBeDefined(); // An expired sign-in's link must work here (#371).
 
   call(press("Edit contact"));
   expect(alert()).toBeUndefined();

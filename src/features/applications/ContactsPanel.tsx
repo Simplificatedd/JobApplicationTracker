@@ -1,4 +1,5 @@
 import { confirmAction } from "../../components/AppDialogs";
+import { LinkifiedText } from "../../components/LinkifiedText";
 import { Check, Pencil, Plus, Trash2, X } from "lucide-react";
 import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { UnsavedChangesDialog } from "../../components/UnsavedChangesDialog";
@@ -232,7 +233,7 @@ export function ContactsPanel({
             </div>
             {operationError ? (
               <p className="mt-3 text-sm font-medium text-destructive" role="alert">
-                {operationError}
+                <LinkifiedText text={operationError} />
               </p>
             ) : null}
           </section>
@@ -422,7 +423,7 @@ function ContactCard({
         </div>
         {operationError ? (
           <p className="mt-3 text-sm font-medium text-destructive" role="alert">
-            {operationError}
+            <LinkifiedText text={operationError} />
           </p>
         ) : null}
         {isDiscardWarningOpen ? (
@@ -523,7 +524,7 @@ function ContactCard({
       </div>
       {operationError ? (
         <p className="mt-3 text-sm font-medium text-destructive" role="alert">
-          {operationError}
+          <LinkifiedText text={operationError} />
         </p>
       ) : null}
     </div>

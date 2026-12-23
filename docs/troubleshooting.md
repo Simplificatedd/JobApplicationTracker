@@ -38,8 +38,10 @@ later saves against conflicts and replaced records.
 Missing cloud state or a response older than an acknowledged revision is an
 error, never a reason to restore the original startup snapshot or browser cache.
 An uncertain save can be inspected through this fresh read; it is never replayed.
-An established account's authorization failure or identity change requires a
-reload and sign-in, and pending recovery work cannot hydrate that old session.
+If your sign-in expires, the change was not saved and the page keeps what you
+typed. Sign in again in a new tab, then return to the page and repeat the action.
+Refused access (403) or signing in with a different account reloads the page and
+drops unsaved edits, and pending recovery work cannot hydrate that old session.
 
 On first sign-in without an existing cloud workspace, local-data migration still
 requires readable browser storage and the existing migration confirmation.
