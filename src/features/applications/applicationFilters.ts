@@ -13,7 +13,7 @@ import { getInterviewTypeLabel } from "../../lib/constants";
 import { parseDateValue } from "../../lib/dateTime";
 import { APPLICATION_STATUSES } from "../../lib/domain";
 import { normalizeInterviewType } from "../../lib/interviews";
-import { deriveApplicationNotifications } from "../../lib/reminders";
+import { daysFromToday, deriveApplicationNotifications } from "../../lib/reminders";
 
 export type FollowUpFilter = "" | "needed" | "optional";
 export type InterviewFilter = "" | "scheduled" | "unscheduled";
@@ -490,18 +490,6 @@ function getSortValue(application: Application, column: SortColumn) {
   return String(application[column] ?? "").toLowerCase();
 }
 
-function startOfDay(date: Date) {
-  const next = new Date(date);
-  next.setHours(0, 0, 0, 0);
-  return next;
-}
-
-function addDays(date: Date, days: number) {
-  const next = new Date(date);
-  next.setDate(next.getDate() + days);
-  return next;
-}
-
 function matchesPresence(value: string | undefined, filter: PresenceFilter) {
   const hasValue = Boolean(value?.trim());
 
@@ -529,20 +517,13 @@ function matchesDeadline(value: string | undefined, filter: DeadlineFilter) {
     return false;
   }
 
-  const parsed = parseDateValue(value);
+  const days = daysFromToday(value);
 
-  if (!parsed) {
+  if (days === undefined) {
     return false;
   }
 
-  const today = startOfDay(new Date());
-  const deadline = startOfDay(parsed);
-
-  if (filter === "overdue") {
-    return deadline < today;
-  }
-
-  return deadline >= today && deadline <= addDays(today, 7);
+  return filter === "overdue" ? days < 0 : days >= 0 && days <= 7;
 }
 
 function matchesFollowUpPromptDays(
@@ -581,19 +562,18 @@ function matchesInterviewRound(
 }
 
 function matchesUpdatedAt(value: string, filter: UpdatedAtFilter) {
-  const today = startOfDay(new Date());
-  const updatedAt = startOfDay(new Date(value));
+  const days = daysFromToday(value) ?? -Infinity;
 
   if (filter === "today") {
-    return updatedAt.getTime() === today.getTime();
+    return days === 0;
   }
 
   if (filter === "7_days") {
-    return updatedAt >= addDays(today, -7);
+    return days >= -7;
   }
 
   if (filter === "30_days") {
-    return updatedAt >= addDays(today, -30);
+    return days >= -30;
   }
 
   return true;
