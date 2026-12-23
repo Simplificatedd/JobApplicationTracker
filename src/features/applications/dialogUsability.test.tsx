@@ -246,6 +246,18 @@ it("reports an interview draft through a pending/failed save and only releases i
   expect((form.props.draft as { notes: string }).notes).toBe("Keep this draft"); call(form.props.onCancel); view();
   expect((props.onEditingChange as Mock).mock.lastCall).toEqual(["closed"]);
 });
+it("disables the interview cards' actions while a draft is open, so it cannot be replaced (#408)", () => {
+  const props: ComponentProps<typeof InterviewsSection> = { application, interviews: [interview(1), interview(2)], onAdd: vi.fn(), onUpdate: vi.fn(), onDelete: vi.fn(), onConvert: vi.fn() };
+  const view = () => render(() => InterviewsSection(props));
+  const actions = () => elements(view()).filter(e => typeof e.type === "function" && e.type.name === "InterviewCard")
+    .flatMap(card => elements(call(card.type, card.props)))
+    .filter(e => e.type === "button" && /Edit|Delete|Convert/.test(`${String(e.props["aria-label"])} ${text(e.props.children)}`));
+  const disabled = () => actions().map(action => action.props.disabled);
+  expect(disabled()).toEqual(Array(6).fill(false));
+  call(actions()[0].props.onClick); expect(disabled()).toEqual(Array(6).fill(true));
+  call(named(view(), "InterviewForm").props.onCancel); expect(disabled()).toEqual(Array(6).fill(false));
+  call(button(view(), "Add interview").props.onClick); expect(disabled()).toEqual(Array(6).fill(true));
+});
 it("keeps an assessment editor registered until its explicit Cancel", () => {
   const props: ComponentProps<typeof AssessmentsSection> = { application, assessments: [], assessmentActions: assessmentActions(), onEditingChange: vi.fn() };
   const view = () => render(() => AssessmentsSection(props));
