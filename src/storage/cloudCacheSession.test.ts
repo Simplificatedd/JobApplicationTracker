@@ -25,7 +25,7 @@ describe("session invalidation while repairing the cache", () => {
     await expect(adapter.repairCache()).resolves.toBeUndefined();
   });
 
-  it.each([401, 403, "account switch"] as const)("blocks pending cache completion after %s", async (failure) => {
+  it.each([403, "account switch"] as const)("blocks pending cache completion after %s", async (failure) => {
     const api = new RevisionApi(snapshot());
     const cache = createTestStorageAdapter();
     const changed = vi.fn();

@@ -556,19 +556,44 @@ describe("cloud storage adapter", () => {
     expect(() => adapter.getCurrentSnapshot()).toThrow("Signed-in account changed");
   });
 
-  it.each([401, 403])("says the session expired on %i but still stops all work (#364)", async (status) => {
+  it("says the session expired on 403 but still stops all work (#364)", async () => {
     const api = new FakeCloudApi();
     api.state = { revision: 1, snapshot: createSnapshot(), updatedAt: application.updatedAt };
     const changed = vi.fn();
-    const adapter = createCloudStorageAdapter({ api, cache: createCache(`cloud-expired-${status}`), onAccountChanged: changed });
+    const adapter = createCloudStorageAdapter({ api, cache: createCache("cloud-expired"), onAccountChanged: changed });
     await adapter.initialize();
     api.saveState = async () => {
-      throw new CloudApiError("Access denied.", status);
+      throw new CloudApiError("Access denied.", 403);
     };
     await expect(adapter.commitMutation({ applications: [application], creates: { applications: [application.id] } }))
       .rejects.toThrow("Your session has expired");
     expect(changed).toHaveBeenCalledWith(expect.stringContaining("Your session has expired"));
     await expect(adapter.listApplications()).rejects.toThrow("Your session has expired");
+  });
+
+  it.each(["student-id", "someone-else"])("after an expired sign-in, a retry saves only for the same account (#371): %s", async (nextId) => {
+    const api = new FakeCloudApi();
+    api.state = { revision: 1, snapshot: createSnapshot(), updatedAt: application.updatedAt };
+    const changed = vi.fn();
+    const adapter = createCloudStorageAdapter({ api, cache: createCache(`cloud-signed-out-${nextId}`), onAccountChanged: changed });
+    const account = await api.getSession();
+    await adapter.initialize();
+    const save = () => adapter.commitMutation({ applications: [application], creates: { applications: [application.id] } });
+
+    const session = vi.spyOn(api, "getSession").mockRejectedValue(new CloudApiError("Signed out.", 401));
+    await expect(save()).rejects.toThrow("Signed out.");
+    expect(changed).not.toHaveBeenCalled();
+    expect(api.state.snapshot.applications).toEqual([]);
+
+    session.mockResolvedValue({ ...account, id: nextId });
+    if (nextId === account.id) {
+      await save();
+      expect(api.state.snapshot.applications).toHaveLength(1);
+    } else {
+      await expect(save()).rejects.toThrow("Signed-in account changed");
+      expect(changed).toHaveBeenCalledTimes(1);
+      expect(api.state.snapshot.applications).toEqual([]);
+    }
   });
 
   it("uses cloud state as authoritative and refreshes the local cache", async () => {

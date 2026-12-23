@@ -67,7 +67,7 @@ describe("explicit remote refresh", () => {
     expect(confirm).not.toHaveBeenCalled();
   });
 
-  it.each([401, 403, "account switch"] as const)("invalidates a pending refresh after %s without publishing or caching its result", async (failure) => {
+  it.each([403, "account switch"] as const)("invalidates a pending refresh after %s without publishing or caching its result", async (failure) => {
     const { api, cache } = await setup();
     const changed = vi.fn();
     const adapter = createCloudStorageAdapter({ api, cache, onAccountChanged: changed });
