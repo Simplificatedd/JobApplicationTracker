@@ -273,11 +273,7 @@ export function deriveAssessmentNotifications(
         );
         events.push({
           ...base,
-          id: buildNotificationId(
-            application.id,
-            assessment.legacyInterview ? "interview" : "assessment_start",
-            assessment.id,
-          ),
+          id: assessmentReminderId(assessment, "assessment_start"),
           type: "assessment_start",
           dueAt: assessment.scheduledStart,
           severity,
@@ -296,12 +292,7 @@ export function deriveAssessmentNotifications(
             : classifyReminderSeverity(dueDate, settings.dueSoonDays, now);
         events.push({
           ...base,
-          // Keep the legacy deadline identity so previously dismissed reminders stay dismissed.
-          id: buildNotificationId(
-            application.id,
-            assessment.legacyInterview ? "deadline" : "assessment_deadline",
-            assessment.id,
-          ),
+          id: assessmentReminderId(assessment, "assessment_deadline"),
           type: "assessment_deadline",
           severity,
           dueAt: assessment.deadline,
@@ -507,6 +498,46 @@ function buildNotificationId(
   sourceValue?: string,
 ) {
   return `${type}:${applicationId}:${sourceValue ?? "none"}`;
+}
+
+// An assessment converted from an interview keeps the interview's reminder IDs,
+// so reminders dismissed before the conversion stay dismissed.
+function assessmentReminderId(
+  { applicationId, id, legacyInterview }: Assessment,
+  type: "assessment_start" | "assessment_deadline",
+) {
+  const legacyType = type === "assessment_start" ? "interview" : "deadline";
+  return buildNotificationId(applicationId, legacyInterview ? legacyType : type, id);
+}
+
+type ReminderSources = { interviews: Interview[]; assessments?: Assessment[] };
+
+// Interview and assessment reminder IDs don't contain the date, so a dismissal
+// would also hide the new date (#407). Offer and follow-up IDs do contain it.
+export function dropRescheduledDismissals(
+  dismissedIds: string[],
+  before: ReminderSources,
+  after: ReminderSources,
+) {
+  if (dismissedIds.length === 0) return dismissedIds;
+  const oldTimes = reminderTimes(before);
+  const newTimes = reminderTimes(after);
+  return dismissedIds.filter((id) => !newTimes.has(id) || oldTimes.get(id) === newTimes.get(id));
+}
+
+function reminderTimes({ interviews, assessments = [] }: ReminderSources) {
+  const times = new Map<string, number | undefined>();
+  // Compare moments, so saving the same time in another format changes nothing.
+  const set = (id: string, value?: string) => times.set(id, parseDateValue(value)?.getTime());
+  for (const interview of interviews) {
+    set(buildNotificationId(interview.applicationId, "interview", interview.id), interview.dateTime);
+    set(buildNotificationId(interview.applicationId, "deadline", interview.id), calculateInterviewDeadline(interview));
+  }
+  for (const assessment of assessments) {
+    set(assessmentReminderId(assessment, "assessment_start"), assessment.scheduledStart);
+    set(assessmentReminderId(assessment, "assessment_deadline"), assessment.deadline);
+  }
+  return times;
 }
 
 // Drops dismissed IDs whose job no longer exists, so the saved list doesn't
