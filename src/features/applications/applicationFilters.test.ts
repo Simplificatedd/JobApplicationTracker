@@ -308,10 +308,12 @@ describe("filters with a Settings time zone that differs from the device (#413)"
     expect(offers.map(({ offerDeadline }) => classifyReminderSeverity(offerDeadline, 3)))
       .toEqual(["overdue", "due_today", "upcoming", "upcoming"]);
 
-    const updated = ["2026-12-09T00:30:00-08:00", "2026-12-08T23:30:00-08:00", "2026-12-02T00:30:00-08:00", "2026-12-01T23:30:00-08:00"]
+    const updated = ["2026-12-09T00:30:00-08:00", "2026-12-08T23:30:00-08:00", "2026-12-02T00:30:00-08:00", "2026-12-01T23:30:00-08:00",
+      "2026-11-09T00:30:00-08:00", "2026-11-08T23:30:00-08:00"]
       .map((updatedAt) => ({ ...baseApplication, id: updatedAt.slice(5, 10), updatedAt }));
     expect(ids(updated, { updatedAt: "today" })).toEqual(["12-09"]);
     expect(ids(updated, { updatedAt: "7_days" })).toEqual(["12-09", "12-08", "12-02"]);
+    expect(ids(updated, { updatedAt: "30_days" })).toEqual(["12-09", "12-08", "12-02", "12-01", "11-09"]);
   });
 });
 
