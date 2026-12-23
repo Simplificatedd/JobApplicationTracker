@@ -1048,3 +1048,32 @@ it("shows a failed contact delete on the contact's card until the next action (#
   expect(onDeleteContact).toHaveBeenCalledTimes(2);
   expect(alert()).toBeUndefined();
 });
+
+it("allows one contact edit at a time and never closes over it (#412)", () => {
+  const contact = (id: string) => ({ id, applicationId: application.id, name: id, createdAt: "", updatedAt: "" });
+  const props = {
+    application, contacts: [contact("c1"), contact("c2")], displayMode: "modal" as const, onAddContact: vi.fn(), onClose: vi.fn(),
+    onDeleteContact: vi.fn(), onUpdateContact: vi.fn(),
+  };
+  const draw = () => render(() => {
+    const panel = ContactsPanel(props);
+    return { panel, cards: elements(panel).filter(e => typeof e.type === "function" && e.type.name === "ContactCard").map(e => call(e.type, e.props)) };
+  });
+  // The second draw shows what the first one's effects reported.
+  const view = () => { draw(); return draw(); };
+  const press = (card: unknown, label: string) => elements(card).find(e => e.type === "button" && text(e.props.children).trim() === label)!;
+  const close = () => call(named(view().panel, "NativeModal").props.onRequestClose);
+
+  call(press(view().cards[0], "Edit contact").props.onClick);
+  expect(press(view().cards[1], "Edit contact").props.disabled).toBe(true);
+  close();
+  props.contacts = [...props.contacts, contact("added")];
+  expect(press(view().cards[2], "Edit contact").props.disabled).toBe(true);
+  close();
+  expect(props.onClose).not.toHaveBeenCalled();
+
+  call(press(view().cards[0], "Cancel contact edit").props.onClick);
+  expect(press(view().cards[1], "Edit contact").props.disabled).toBe(false);
+  close();
+  expect(props.onClose).toHaveBeenCalledTimes(1);
+});
