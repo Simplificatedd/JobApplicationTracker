@@ -56,6 +56,7 @@ import {
   updateResumeMetadata,
   updateCoverLetterMetadata,
 } from "../lib/resumeFiles";
+import { mistypedYearError } from "../lib/dateTime";
 import {
   applyInterviewProjection,
   buildInterviewRecord,
@@ -1800,7 +1801,13 @@ export function useTrackerStore(): TrackerStore {
         for (const write of mutation[collection] ?? []) {
           const displayed = displayedRecords[collection].find((item) => item.id === write.id);
           if (displayed) assertRecordIdentity(displayed, write, `${collection} record`);
+          const yearError = mistypedYearError(write, displayed);
+          if (yearError) throw new Error(yearError);
         }
+      }
+      for (const { id, changes } of mutation.assessmentUpdates ?? []) {
+        const yearError = mistypedYearError(changes, assessments.find((item) => item.id === id));
+        if (yearError) throw new Error(yearError);
       }
       await cloudStorageAdapter.commitMutation({
         ...mutation,

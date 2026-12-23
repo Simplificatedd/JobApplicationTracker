@@ -7,6 +7,28 @@ export function isValidDateTime(value: string) {
     Number(match[4] ?? 0) <= 59 && Number.isFinite(Date.parse(value)));
 }
 
+// Dates before this year are typing mistakes, such as 1026 for 2026 (#410).
+export const EARLIEST_YEAR = 2000;
+
+const TYPED_DATE_FIELDS = [
+  "dateApplied", "roleStartDate", "roleEndDate", "followUpDate", "offerDeadline",
+  "dateTime", "deadline", "deadlineReceivedAt",
+  "receivedAt", "scheduledStart", "submittedAt",
+];
+
+// Only changed dates are checked, so an old saved mistake never blocks other edits.
+export function mistypedYearError(changes: object, saved: object = {}) {
+  const before = saved as Record<string, unknown>;
+  for (const [field, value] of Object.entries(changes)) {
+    if (!TYPED_DATE_FIELDS.includes(field) || typeof value !== "string" || value === before[field]) continue;
+    const year = /^(\d{4})-/.exec(value)?.[1];
+    if (year && Number(year) < EARLIEST_YEAR) {
+      return `The year ${year} looks like a mistake. Enter a date from ${EARLIEST_YEAR} onwards.`;
+    }
+  }
+  return undefined;
+}
+
 // Date-only values ("2026-11-05") are calendar days: parse them as local
 // midnight rather than UTC midnight. Other values are parsed as given.
 export function parseDateValue(value?: string) {

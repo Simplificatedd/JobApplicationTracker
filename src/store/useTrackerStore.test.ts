@@ -281,6 +281,37 @@ describe("store reconciliation after mutations", () => {
     expect(storage.commitMutation).toHaveBeenCalledTimes(1);
   });
 
+  it("rejects a changed date with a mistyped year and says why (#410)", async () => {
+    const store = await mounted();
+    const message = expect.stringContaining("The year 1026 looks like a mistake");
+    expect(await store.updateApplication(application.id, { dateApplied: "1026-12-03" })).toEqual({ ok: false, error: message });
+    expect(await store.updateApplication(application.id, { interviewDateTime: "1026-12-03T10:00" })).toEqual({ ok: false, error: message });
+    expect(storage.commitMutation).not.toHaveBeenCalled();
+    expect((await store.updateApplication(application.id, { dateApplied: "2000-01-01" })).ok).toBe(true);
+  });
+
+  it("rejects a mistyped year on an assessment (#410)", async () => {
+    const store = await mounted();
+    const input = { applicationId: application.id, type: "coding", platform: "", progress: "not-started", result: "unknown", proctored: "unknown" } as const;
+    const added = await store.addAssessment({ ...input, deadline: "1026-12-03T10:00" });
+    expect(added).toMatchObject({ ok: false, error: expect.stringContaining("1026") });
+    storage.listAssessments.mockResolvedValue([{ ...input, id: "assessment", number: 1, createdAt: application.createdAt, updatedAt: application.updatedAt }]);
+    const updated = await store.updateAssessment("assessment", { scheduledStart: "1026-12-03T10:00" });
+    expect(updated).toMatchObject({ ok: false, error: expect.stringContaining("1026") });
+    expect(storage.commitMutation).not.toHaveBeenCalled();
+  });
+
+  it("still saves other edits on a record that already has a mistyped year (#410)", async () => {
+    const old = { ...application, dateApplied: "1026-12-03" };
+    storage.initialize.mockResolvedValue({ ...initial, applications: [old] });
+    storage.getCurrentSnapshot.mockReturnValue({ ...initial, applications: [old] });
+    storage.getApplication.mockResolvedValue(old);
+    RenderStore(); await flush();
+    const store = RenderStore();
+    expect((await store.updateApplication(application.id, { notes: "Call back" })).ok).toBe(true);
+    expect((await store.updateApplication(application.id, { dateApplied: "1027-12-03" })).ok).toBe(false);
+  });
+
   it("passes the editor's original field baseline after another operation updated the same adapter", async () => {
     const store = await mounted();
     storage.getApplication.mockResolvedValue({ ...application, company: "New local value", notes: "Unrelated current notes" });
