@@ -218,6 +218,17 @@ function detailProps(): ComponentProps<typeof ApplicationDetailPanel> {
     onDownloadCoverLetter: vi.fn(), onDownloadResume: vi.fn(), onPreviewResume: vi.fn(), onPreviewCoverLetter: vi.fn(),
   };
 }
+it("shows a rejected edit at the top of the panel, not under documents nobody changed (#410)", async () => {
+  const props = { ...detailProps(), onUpdate: vi.fn().mockResolvedValue({ ok: false, error: "The year 1026 looks like a mistake." }) };
+  const view = () => render(() => ApplicationDetailPanel(props));
+  call(button(view(), "Edit").props.onClick);
+  const setDraft = named(view(), "EditForm").props.setDraft;
+  call(setDraft, (draft: object) => ({ ...draft, dateApplied: "1026-12-03" }));
+  const alert = () => elements(view()).find(e => e.props.role === "alert")?.props.children;
+  await call(button(view(), "Save").props.onClick);
+  expect(alert()).toBe("The year 1026 looks like a mistake.");
+  expect(named(view(), "EditForm").props).toMatchObject({ resumeUploadError: "", coverLetterUploadError: "" });
+});
 it("closes past a clean inline editor, asks before dropping a changed one and waits for a save (#306)", () => {
   const props = detailProps(); const view = () => render(() => ApplicationDetailPanel(props));
   let tree = view(); const read = named(tree, "ReadOnlyDetails");

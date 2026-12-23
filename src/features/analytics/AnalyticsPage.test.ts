@@ -118,6 +118,17 @@ describe("activity calendar local dates", () => {
     expect(days.find(day => day.date === "2026-10-01")?.tone).toBe("none");
   });
 
+  it("doesn't draw every day since a mistyped year (#410)", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 9, 15, 12));
+    const days = deriveActivityCalendarDays([
+      { ...baseApplication, dateApplied: "1026-12-03" },
+      { ...baseApplication, id: "real", dateApplied: "2026-10-02" },
+    ], [], [{ ...interviews[0], dateTime: "0202-01-01T10:00" }]);
+    expect(days).toHaveLength(31);
+    expect(days[1].summary).toContain("1 job applied");
+  });
+
   it("ignores malformed dates instead of throwing or inventing activity", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 9, 15, 12));

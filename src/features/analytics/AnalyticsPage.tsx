@@ -9,6 +9,7 @@ import {
 import { useEffect, useId, useRef, useState } from "react";
 import { useScrollStrip } from "../../hooks/useScrollStrip";
 import { APPLICATION_STATUSES } from "../../lib/constants";
+import { EARLIEST_YEAR } from "../../lib/dateTime";
 import { createDateStamp } from "../../lib/domain";
 import {
   calculateFollowUpDueDate,
@@ -1150,7 +1151,8 @@ export function deriveActivityCalendarDays(
   ];
   const earliest = dateValues
     .map(parseCalendarDate)
-    .filter((date): date is Date => date !== null)
+    // A mistyped year would draw a square for every day since then.
+    .filter((date): date is Date => date !== null && date.getFullYear() >= EARLIEST_YEAR)
     .sort((left, right) => left.getTime() - right.getTime())[0];
   const start = startOfMonth(earliest ?? new Date());
   const end = endOfMonth(new Date());

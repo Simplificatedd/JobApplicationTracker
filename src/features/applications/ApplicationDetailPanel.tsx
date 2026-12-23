@@ -237,6 +237,7 @@ export function ApplicationDetailPanel({
     if (nestedEditorOpen) return;
     setEditBase(structuredClone(application));
     setDraft(toDraft(application));
+    setActionError("");
     setResumeUploadError("");
     setCoverLetterUploadError("");
     setFollowUpError("");
@@ -298,6 +299,7 @@ export function ApplicationDetailPanel({
     }
 
     setIsSaving(true);
+    setActionError("");
     const result = await onUpdate(
       application.id,
       update,
@@ -326,8 +328,9 @@ export function ApplicationDetailPanel({
     setIsSaving(false);
 
     if (!result.ok) {
-      setResumeUploadError(result.error);
-      setCoverLetterUploadError(result.error);
+      setActionError(result.error);
+      if (resumeUploadFile) setResumeUploadError(result.error);
+      if (coverLetterUploadFile) setCoverLetterUploadError(result.error);
       return;
     }
 
@@ -342,6 +345,7 @@ export function ApplicationDetailPanel({
     }
 
     setDraft(toDraft(application));
+    setActionError("");
     setResumeUploadError("");
     setCoverLetterUploadError("");
     setFollowUpError("");
@@ -376,6 +380,7 @@ export function ApplicationDetailPanel({
   function discardAndClose() {
     setIsDiscardWarningOpen(false);
     setDraft(toDraft(application));
+    setActionError("");
     setResumeUploadError("");
     setCoverLetterUploadError("");
     setResumeUploadFile(null);
