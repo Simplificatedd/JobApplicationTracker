@@ -9,6 +9,7 @@ import {
   assertEquivalentInterviewSource,
   getNextAssessmentNumber,
 } from "../lib/assessments";
+import { dropRescheduledDismissals } from "../lib/reminders";
 import { serializeCloudSnapshot } from "./snapshotSize";
 import { normalizeSnapshot } from "./normalizeSnapshot";
 import { validateRestoreFiles, remapRestoreFiles } from "./restoreFiles";
@@ -150,6 +151,12 @@ export function applyStorageMutation(
     resumes: removeRecords(
       upsertRecords(snapshot.resumes, mutation.resumes),
       mutation.deleteResumeIds,
+    ),
+  };
+  next.notificationState = {
+    ...snapshot.notificationState,
+    dismissedNotificationIds: dropRescheduledDismissals(
+      snapshot.notificationState.dismissedNotificationIds, snapshot, next,
     ),
   };
   const parents = new Set(next.applications.map((item) => item.id));
