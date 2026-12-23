@@ -246,6 +246,7 @@ export function ContactsPanel({
               contacts.map((contact) => (
                 <ContactCard
                   contact={contact}
+                  editDisabled={editingContactId !== null}
                   key={contact.id}
                   onEditingChange={setEditingContactId}
                   onDeleteContact={onDeleteContact}
@@ -274,11 +275,13 @@ export function ContactsPanel({
 
 function ContactCard({
   contact,
+  editDisabled,
   onEditingChange,
   onDeleteContact,
   onUpdateContact,
 }: {
   contact: ApplicationContact;
+  editDisabled: boolean;
   onEditingChange: (contactId: string | null) => void;
   onDeleteContact: (id: string) => Promise<MutationResult>;
   onUpdateContact: (
@@ -300,14 +303,12 @@ function ContactCard({
   const fieldId = useId();
 
 
+  // Only the card being edited reports, so a card that appears meanwhile can't
+  // make the panel forget the open edit (#412).
   useEffect(() => {
-    onEditingChange(isEditing ? contact.id : null);
-
-    return () => {
-      if (isEditing) {
-        onEditingChange(null);
-      }
-    };
+    if (!isEditing) return;
+    onEditingChange(contact.id);
+    return () => onEditingChange(null);
   }, [contact.id, isEditing, onEditingChange]);
 
   async function confirm() {
@@ -497,7 +498,8 @@ function ContactCard({
         </div>
         <div className="flex shrink-0 gap-2">
           <button
-            className="icon-button"
+            className="icon-button disabled:opacity-60"
+            disabled={editDisabled}
             onClick={() => {
               setEditBase(structuredClone(contact));
               setDraft(toDraft(contact));
