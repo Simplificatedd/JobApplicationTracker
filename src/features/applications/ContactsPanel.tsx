@@ -335,6 +335,7 @@ function ContactCard({
   function cancel() {
     setDraft(toDraft(contact));
     setErrors({});
+    setOperationError("");
     setIsEditing(false);
   }
 
@@ -357,7 +358,9 @@ function ContactCard({
       confirmLabel: "Delete",
       title: "Delete contact?",
     })) {
-      onDeleteContact(contact.id);
+      setOperationError("");
+      const result = await onDeleteContact(contact.id);
+      if (!result.ok) setOperationError(result.error);
     }
   }
 
@@ -498,6 +501,7 @@ function ContactCard({
             onClick={() => {
               setEditBase(structuredClone(contact));
               setDraft(toDraft(contact));
+              setOperationError("");
               setIsEditing(true);
             }}
             type="button"
@@ -515,6 +519,11 @@ function ContactCard({
           </button>
         </div>
       </div>
+      {operationError ? (
+        <p className="mt-3 text-sm font-medium text-destructive" role="alert">
+          {operationError}
+        </p>
+      ) : null}
     </div>
   );
 }
