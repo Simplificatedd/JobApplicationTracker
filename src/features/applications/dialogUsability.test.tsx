@@ -33,6 +33,7 @@ import { ApplicationDetailPanel } from "./ApplicationDetailPanel";
 import { InterviewsSection } from "./InterviewsSection";
 import { AddApplicationModal } from "./AddApplicationModal";
 import { AssessmentsSection } from "./AssessmentsSection";
+import { ContactsPanel } from "./ContactsPanel";
 import { findVisibleNotificationsBell, NotificationBell } from "../../components/NotificationBell";
 import { AppShell } from "../../components/AppShell";
 import { ApplicationsToolbar } from "./ApplicationsToolbar";
@@ -1004,4 +1005,31 @@ it("replaces cloud data from a backup only after the restore is confirmed", asyn
   expect(props.onImportFullBackup).not.toHaveBeenCalled();
   call(button(view(), "Replace cloud data").props.onClick); await answerConfirm(true);
   expect(props.onImportFullBackup).toHaveBeenCalledTimes(1);
+});
+
+it("shows a failed contact delete on the contact's card until the next action (#411)", async () => {
+  const onDeleteContact = vi.fn().mockResolvedValue({ ok: false, error: "Contact changed in another session." });
+  const contact = { id: "c1", applicationId: application.id, name: "Sam", createdAt: "", updatedAt: "" };
+  const card = () => render(() => {
+    const element = named(ContactsPanel({
+      application, contacts: [contact], displayMode: "modal", onAddContact: vi.fn(), onClose: vi.fn(),
+      onDeleteContact, onUpdateContact: vi.fn(),
+    }), "ContactCard");
+    return call(element.type, element.props);
+  });
+  const alert = () => elements(card()).find(e => e.props.role === "alert")?.props.children;
+  const press = (label: string) => elements(card()).find(e => e.type === "button" && text(e.props.children).trim() === label)!.props.onClick;
+
+  call(press("Delete contact")); await answerConfirm(false);
+  expect(onDeleteContact).not.toHaveBeenCalled();
+  call(press("Delete contact")); await answerConfirm(true);
+  expect(alert()).toBe("Contact changed in another session.");
+
+  call(press("Edit contact"));
+  expect(alert()).toBeUndefined();
+  call(press("Cancel contact edit"));
+  onDeleteContact.mockResolvedValue({ ok: true });
+  call(press("Delete contact")); await answerConfirm(true);
+  expect(onDeleteContact).toHaveBeenCalledTimes(2);
+  expect(alert()).toBeUndefined();
 });
