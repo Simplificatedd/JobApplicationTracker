@@ -233,9 +233,9 @@ test('workflow deploys code only, uses the existing environment secrets, and nev
   assert.deepEqual(steps.slice(first + 1).map(step => step.match(/\n {8}if: (.*)/)?.[1]), [
     ...Array(3).fill("steps.check.outputs.deploy == 'true'"), "steps.recheck.outputs.deploy == 'true'"]);
   assert.match(steps.at(-2), /\n {8}id: recheck\n/);
-  // The script must send that exact signal, or every run would pass without deploying.
+  // The script must send that exact signal, and only when the run was not overtaken.
   assert.match(readFileSync(join(root, 'scripts/production-preflight.mjs'), 'utf8'),
-    /appendFileSync\(process\.env\.GITHUB_OUTPUT, 'deploy=true\\n'\)/);
+    /if \(release\) \{[^}]*GITHUB_OUTPUT, 'deploy=true\\n'\)/);
   assert.doesNotMatch(workflow, /migrations|d1 execute|r2 object|request-control|REQUEST_CONTROL|production-preflight\.mjs (before|ready)/);
   assert.doesNotMatch(ci, /secrets(?:\.|\[)|environment:|pages deploy/);
 });
