@@ -1,3 +1,4 @@
+import { LinkifiedText } from "../../components/LinkifiedText";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { X } from "lucide-react";
 import { ApplicationDetailPanel } from "./ApplicationDetailPanel";
@@ -473,12 +474,12 @@ export function ApplicationsPage({
 
       {resumeActionError ? (
         <p className="text-sm font-medium text-destructive" role="alert">
-          {resumeActionError}
+          <LinkifiedText text={resumeActionError} />
         </p>
       ) : null}
       {coverLetterActionError ? (
         <p className="text-sm font-medium text-destructive" role="alert">
-          {coverLetterActionError}
+          <LinkifiedText text={coverLetterActionError} />
         </p>
       ) : null}
 

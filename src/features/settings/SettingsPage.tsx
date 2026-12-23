@@ -1,3 +1,4 @@
+import { LinkifiedText } from "../../components/LinkifiedText";
 import { confirmAction } from "../../components/AppDialogs";
 import {
   Bell,
@@ -349,7 +350,7 @@ export function SettingsPage({
                 className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-destructive"
                 role="alert"
               >
-                {backupError}
+                <LinkifiedText text={backupError} />
               </p>
             ) : backupStatus ? (
               <p
