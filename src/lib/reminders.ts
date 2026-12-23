@@ -44,20 +44,17 @@ export function classifyReminderSeverity(
 ): ReminderSeverity {
   const dueDate = dueAt instanceof Date ? dueAt : parseDateValue(dueAt);
 
-  if (!dueDate || Number.isNaN(dueDate.getTime())) {
+  const days = daysFromToday(dueAt, now);
+
+  if (!dueDate || days === undefined) {
     return "upcoming";
   }
 
-  // Date-only values are made from this device's day, so they count by it.
-  const dateOnly = typeof dueAt === "string" && isDateOnly(dueAt);
-  const today = dateOnly ? createDateStamp(now) : dayIn(now);
-  const dueDay = dateOnly ? dueAt : dayIn(dueDate);
-
-  if (dueDay < today) {
+  if (days < 0) {
     return "overdue";
   }
 
-  if (dueDay === today) {
+  if (days === 0) {
     return "due_today";
   }
 
@@ -554,6 +551,18 @@ function addDays(date: Date, days: number) {
   const next = new Date(date);
   next.setDate(next.getDate() + days);
   return next;
+}
+
+// Whole calendar days from today to a date: negative in the past, undefined
+// when it can't be read. Shared by reminders and filters so they agree (#413).
+export function daysFromToday(value: string | Date, now = new Date()) {
+  const date = value instanceof Date ? value : parseDateValue(value);
+  if (!date || Number.isNaN(date.getTime())) return undefined;
+  // Date-only values are made from this device's day, so they count by it.
+  const dateOnly = typeof value === "string" && isDateOnly(value);
+  const today = dateOnly ? createDateStamp(now) : dayIn(now);
+  const day = dateOnly ? value : dayIn(date);
+  return (Date.parse(day) - Date.parse(today)) / 86_400_000;
 }
 
 // The calendar day ("2026-12-10") of a moment in the display time zone, so

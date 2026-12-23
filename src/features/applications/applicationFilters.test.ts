@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Application, Interview } from "../../types/application";
+import { setDisplayTimeZone } from "../../lib/dateTime";
+import { classifyReminderSeverity } from "../../lib/reminders";
 import { normalizeSnapshot } from "../../storage/normalizeSnapshot";
 import { snapshot } from "../../test/assessmentFixtures";
 import {
@@ -280,6 +282,38 @@ describe.each(["UTC", "Asia/Singapore", "America/Los_Angeles"])("date-only deadl
     const morning = dueOn("next-morning", "2026-11-06T09:00");
     expect(sortApplications([morning, dayOnly, evening], { column: "offerDeadline", direction: "ascending" })
       .map(({ id }) => id)).toEqual(["evening-before", "day-only", "next-morning"]);
+  });
+});
+
+describe("filters with a Settings time zone that differs from the device (#413)", () => {
+  afterEach(() => {
+    setDisplayTimeZone("");
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+  });
+
+  it("uses the Settings day, like the reminders do", () => {
+    vi.stubEnv("TZ", "Asia/Singapore");
+    setDisplayTimeZone("America/Los_Angeles");
+    vi.useFakeTimers();
+    // 6:00 pm on 9 December in Los Angeles, already 10 December in Singapore.
+    vi.setSystemTime(new Date("2026-12-09T18:00:00-08:00"));
+    const ids = (applications: Application[], filters: Partial<typeof DEFAULT_APPLICATION_FILTERS>) =>
+      applyApplicationFilters(applications, { ...DEFAULT_APPLICATION_FILTERS, ...filters }).map(({ id }) => id);
+
+    const offers = ["2026-12-08T23:30:00-08:00", "2026-12-09T07:30:00-08:00", "2026-12-16T23:30:00-08:00", "2026-12-17T00:30:00-08:00"]
+      .map((offerDeadline) => ({ ...baseApplication, id: offerDeadline.slice(5, 10), offerDeadline }));
+    expect(ids(offers, { offerDeadline: "overdue" })).toEqual(["12-08"]);
+    expect(ids(offers, { offerDeadline: "upcoming" })).toEqual(["12-09", "12-16"]);
+    expect(offers.map(({ offerDeadline }) => classifyReminderSeverity(offerDeadline, 3)))
+      .toEqual(["overdue", "due_today", "upcoming", "upcoming"]);
+
+    const updated = ["2026-12-09T00:30:00-08:00", "2026-12-08T23:30:00-08:00", "2026-12-02T00:30:00-08:00", "2026-12-01T23:30:00-08:00",
+      "2026-11-09T00:30:00-08:00", "2026-11-08T23:30:00-08:00"]
+      .map((updatedAt) => ({ ...baseApplication, id: updatedAt.slice(5, 10), updatedAt }));
+    expect(ids(updated, { updatedAt: "today" })).toEqual(["12-09"]);
+    expect(ids(updated, { updatedAt: "7_days" })).toEqual(["12-09", "12-08", "12-02"]);
+    expect(ids(updated, { updatedAt: "30_days" })).toEqual(["12-09", "12-08", "12-02", "12-01", "11-09"]);
   });
 });
 
