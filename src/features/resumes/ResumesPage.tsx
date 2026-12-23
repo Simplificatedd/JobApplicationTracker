@@ -1,3 +1,4 @@
+import { LinkifiedText } from "../../components/LinkifiedText";
 import { confirmAction } from "../../components/AppDialogs";
 import {
   AlertTriangle,
@@ -919,7 +920,7 @@ export function InlineAlert({
       {message ? (
         <>
           <Icon aria-hidden="true" className="mt-0.5 shrink-0" size={16} />
-          <p>{message}</p>
+          <p><LinkifiedText text={message} /></p>
         </>
       ) : null}
     </div>
