@@ -67,6 +67,48 @@ it("retains uploaded bytes after an uncertain snapshot acknowledgement without r
   expect(api.state.snapshot.resumes[0].id).toBe(doc.metadata.id); expect(api.files.has(doc.metadata.storageKey)).toBe(true);
 });
 
+describe("uploads whose save is rejected (#409)", () => {
+  async function rejectedEdit(prepare?: (api: RevisionApi) => void) {
+    const { api, adapter } = await setup(); const doc = backupDocument();
+    const [application] = adapter.getCurrentSnapshot().applications;
+    // Another session changes the same field first.
+    api.state.snapshot.applications[0].company = "Other session"; api.state.revision += 1;
+    prepare?.(api);
+    await expect(adapter.commitMutation({
+      applications: [{ ...application, company: "Mine", resumeId: doc.metadata.id }],
+      resumes: [doc.metadata], creates: { resumes: [doc.metadata.id] }, resumeFiles: [doc.record],
+    })).rejects.toThrow("company changed in another session");
+    expect(api.state.snapshot.resumes).toEqual([]);
+    return { api, adapter };
+  }
+
+  it("deletes the uploaded file after a conflict", async () => {
+    const { api, adapter } = await rejectedEdit();
+    expect(api.files.size).toBe(0); expect(adapter.getDocumentCleanupWarning()).toBeNull();
+  });
+
+  it("keeps the save error and warns when the file cannot be deleted", async () => {
+    const { api, adapter } = await rejectedEdit(server => {
+      vi.spyOn(server, "deleteResumeFile").mockRejectedValue(new CloudApiError("R2 unavailable", 503));
+    });
+    expect(api.files.size).toBe(1); expect(adapter.getDocumentCleanupWarning()).toContain("The change was not saved");
+  });
+
+  it("deletes the file that did upload when the other one fails", async () => {
+    const { api, adapter } = await setup(); const doc = backupDocument();
+    const put = api.putResumeFile.bind(api), save = vi.spyOn(api, "saveState");
+    vi.spyOn(api, "putResumeFile").mockImplementation(async (key, file) => {
+      if (key === "letter-file") throw new CloudApiError("Storage limit reached", 413);
+      await Promise.resolve(); await put(key, file);
+    });
+    await expect(adapter.commitMutation({
+      resumes: [doc.metadata], creates: { resumes: [doc.metadata.id] },
+      resumeFiles: [{ ...doc.record, storageKey: "letter-file" }, doc.record],
+    })).rejects.toThrow("Storage limit reached");
+    expect(api.files.size).toBe(0); expect(save).not.toHaveBeenCalled();
+  });
+});
+
 it("does not claim an explicit file clear succeeded or clear cache after a partial failure", async () => {
   const { api, adapter, cache } = await setup(); const doc = backupDocument();
   await adapter.saveResume(doc.metadata, doc.record.file);
