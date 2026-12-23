@@ -120,7 +120,8 @@ between the two, because deployment never applies migrations. It also stops
 while a dashboard rollback (or a failed upload) is in effect, so the next merge
 cannot silently undo a rollback; dispatch manually once the cause is fixed. Apply a
 separately reviewed migration first, then dispatch manually. If main has moved
-past the tested commit, that run stops and the newer commit's run deploys.
+past the tested commit, that run skips its remaining steps without failing, and
+the newer commit's run deploys.
 
 Both kinds of run check the release SHA against current main, a clean checkout, the
 existing Direct Upload project and its production D1/R2 identities, configured

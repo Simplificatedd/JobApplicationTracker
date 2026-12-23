@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { appendFileSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
@@ -100,6 +100,7 @@ export function assertAutomaticTarget(project, releaseSha, git) {
 }
 
 // Only GET requests: no SQL, migrations, uploads, restore, or storage changes.
+// Returns null when an automatic run was overtaken by a newer main commit.
 export async function preflightRelease(env, { fetcher = fetch, git = localGit() } = {}) {
   const mode = assertReleaseRequest(env);
   requireCondition([env.GITHUB_TOKEN, env.CLOUDFLARE_API_TOKEN].every(value => typeof value === 'string' && value.trim()),
@@ -116,7 +117,10 @@ export async function preflightRelease(env, { fetcher = fetch, git = localGit() 
     return data;
   }
   const branch = await get(`https://api.github.com/repos/${env.GITHUB_REPOSITORY}/git/ref/heads/main`, env.GITHUB_TOKEN);
-  requireCondition(branch.object?.sha === env.RELEASE_SHA, 'Main moved; the run for the newer commit deploys it instead.');
+  const main = branch.object?.sha;
+  requireCondition(/^[0-9a-f]{40}$/.test(main ?? ''), 'Current main could not be read.');
+  if (mode === 'automatic' && main !== env.RELEASE_SHA) return null;
+  requireCondition(main === env.RELEASE_SHA, 'Main moved; dispatch again with the current main SHA.');
   const data = await get(`https://api.cloudflare.com/client/v4/accounts/${env.CLOUDFLARE_ACCOUNT_ID}/pages/projects/${env.CLOUDFLARE_PAGES_PROJECT}`,
     env.CLOUDFLARE_API_TOKEN);
   assertProductionProject(data.result, env);
@@ -132,7 +136,14 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     const status = spawnSync('git', ['status', '--porcelain', '--untracked-files=all'], { cwd: root, encoding: 'utf8' });
     requireCondition(head.status === 0 && status.status === 0, 'Checkout could not be verified.');
     assertCheckout(head.stdout, status.stdout, process.env.RELEASE_SHA);
-    console.log(JSON.stringify(await preflightRelease(process.env), null, 2));
+    const release = await preflightRelease(process.env);
+    if (release) {
+      console.log(JSON.stringify(release, null, 2));
+      // The workflow deploys only after this explicit signal.
+      if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'deploy=true\n');
+    } else {
+      console.log('::notice::Not deployed: main moved, so the run for the newer commit deploys it instead.');
+    }
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

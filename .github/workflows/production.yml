@@ -58,17 +58,25 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # Sets deploy=true, or leaves it unset when a newer main commit overtook
+      # this automatic run. Every later step needs it, so none run by default.
       - name: Check selected source and existing resource bindings
+        id: check
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.ADMISSION_PAGES_API_TOKEN }}
         run: node scripts/production-preflight.mjs
       - run: npm run check
+        if: steps.check.outputs.deploy == 'true'
       - run: python3 -B -m unittest discover -s scripts -p 'test_*.py'
+        if: steps.check.outputs.deploy == 'true'
       - name: Recheck immediately before deployment
+        id: recheck
+        if: steps.check.outputs.deploy == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.ADMISSION_PAGES_API_TOKEN }}
         run: node scripts/production-preflight.mjs
       - name: Deploy application code to the existing project
+        if: steps.recheck.outputs.deploy == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.ADMISSION_PAGES_API_TOKEN }}
         run: >-

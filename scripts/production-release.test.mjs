@@ -154,10 +154,13 @@ test('automatic preflight checks the tested commit against main and the deployed
     ? { object: { sha: automaticEnv.RELEASE_SHA } } : { success: true, result: deployedProject });
   const result = await preflightRelease(automaticEnv, { fetcher, git: forwardGit });
   assert.deepEqual([result.mode, result.sha], ['automatic', automaticEnv.RELEASE_SHA]);
-  // Main has moved past the tested commit: the newer commit's own run deploys.
+  // Main has moved past the tested commit: skip, the newer commit's own run deploys.
   const moved = async url => Response.json(url.startsWith('https://api.github.com/')
     ? { object: { sha: automaticEnv.GITHUB_SHA } } : { success: true, result: deployedProject });
-  await assert.rejects(preflightRelease(automaticEnv, { fetcher: moved, git: forwardGit }), /Main moved/);
+  assert.equal(await preflightRelease(automaticEnv, { fetcher: moved, git: forwardGit }), null);
+  // An unreadable main is a failure, not a skip.
+  await assert.rejects(preflightRelease(automaticEnv, { fetcher: async () => Response.json({}), git: forwardGit }),
+    /Current main could not be read/);
   await assert.rejects(preflightRelease(automaticEnv, { fetcher, git: { ...forwardGit, isAncestor: () => false } }),
     /not an earlier main commit/);
   // Manual dispatches remain the path for migrations and rollbacks.
@@ -224,6 +227,12 @@ test('workflow deploys code only, uses the existing environment secrets, and nev
     ['CLOUDFLARE_PAGES_PROJECT', 'PRODUCTION_APP_DATABASE_ID', 'PRODUCTION_R2_BUCKET']);
   assert.equal((workflow.match(/wrangler pages deploy/g) ?? []).length, 1);
   assert.match(workflow, /--branch=main/);
+  // Nothing after the first check runs, and nothing deploys, without its explicit go-ahead.
+  const steps = workflow.split(/\n {6}- /).slice(1);
+  const first = steps.findIndex(step => step.includes('\n        id: check\n'));
+  assert.deepEqual(steps.slice(first + 1).map(step => step.match(/\n {8}if: (.*)/)?.[1]), [
+    ...Array(3).fill("steps.check.outputs.deploy == 'true'"), "steps.recheck.outputs.deploy == 'true'"]);
+  assert.match(steps.at(-2), /\n {8}id: recheck\n/);
   assert.doesNotMatch(workflow, /migrations|d1 execute|r2 object|request-control|REQUEST_CONTROL|production-preflight\.mjs (before|ready)/);
   assert.doesNotMatch(ci, /secrets(?:\.|\[)|environment:|pages deploy/);
 });
