@@ -250,6 +250,10 @@ function documentKeys(snapshot: StorageSnapshot) {
   return [...snapshot.resumes, ...snapshot.coverLetters].map((document) => document.storageKey);
 }
 
+function isDefiniteRejection(error: unknown) {
+  return error instanceof CloudApiError && error.status >= 400 && error.status < 500;
+}
+
 // The UI already validated the file and recorded its fallback MIME, so only fill a missing type here.
 function documentBlob(file: Blob, storageKey: string, snapshot: StorageSnapshot) {
   if (file.type) return file;
@@ -316,8 +320,10 @@ export function createCloudStorageAdapter({
     cleanupListeners.add(listener);
     return () => { cleanupListeners.delete(listener); };
   }
-  function reportCleanupFailure() {
-    documentCleanupWarning = "Cloud changes were saved, but some document files could not be deleted and may still use storage. Do not repeat the saved change. No automatic cleanup is scheduled.";
+  function reportCleanupFailure(
+    message = "Cloud changes were saved, but some document files could not be deleted and may still use storage. Do not repeat the saved change. No automatic cleanup is scheduled.",
+  ) {
+    documentCleanupWarning = message;
     for (const listener of cleanupListeners) listener(documentCleanupWarning);
   }
   let cacheWarning: string | null = null;
@@ -574,36 +580,55 @@ export function createCloudStorageAdapter({
 
   async function mutateSnapshot(
     update: (snapshot: StorageSnapshot) => StorageSnapshot,
-    localFiles: readonly ResumeBlobRecord[] = [],
+    uploadedFiles: readonly ResumeBlobRecord[] = [],
   ) {
     return queueMutation(async () => {
-      let current = await ensureInitialized();
+      let mayBeSaved = false;
+      try {
+        let current = await ensureInitialized();
 
-      for (let attempt = 0; attempt < MAX_CONFLICT_RETRIES; attempt += 1) {
-        const nextSnapshot = normalizeSnapshot(
-          update(structuredClone(current.snapshot)),
-        );
-
-        try {
-          const saved = normalizeCloudState(
-            await cloudRequest(api.saveState(nextSnapshot, current.revision, accountId())),
+        for (let attempt = 0; attempt < MAX_CONFLICT_RETRIES; attempt += 1) {
+          const nextSnapshot = normalizeSnapshot(
+            update(structuredClone(current.snapshot)),
           );
-          assertActive();
-          cloudState = saved;
-          await refreshCache(saved, localFiles);
-          return saved.snapshot;
-        } catch (error) {
-          if (!(error instanceof CloudRevisionConflictError) || !error.current) {
-            throw error;
+
+          try {
+            const saved = normalizeCloudState(
+              await cloudRequest(api.saveState(nextSnapshot, current.revision, accountId())),
+            );
+            assertActive();
+            cloudState = saved;
+            await refreshCache(saved, uploadedFiles);
+            return saved.snapshot;
+          } catch (error) {
+            if (!(error instanceof CloudRevisionConflictError) || !error.current) {
+              // Network/5xx/invalid responses can hide a successful commit.
+              mayBeSaved = !isDefiniteRejection(error);
+              throw error;
+            }
+
+            current = activeCloudState(error.current);
+            cloudState = current;
           }
-
-          current = activeCloudState(error.current);
-          cloudState = current;
         }
-      }
 
-      throw new StorageConflictError("Cloud data changed repeatedly during the save.");
+        throw new StorageConflictError("Cloud data changed repeatedly during the save.");
+      } catch (error) {
+        // The server may already refer to the files of an unconfirmed save.
+        if (!mayBeSaved) await removeRejectedUploads(uploadedFiles);
+        throw error;
+      }
     });
+  }
+
+  // Every upload gets a new key, so no saved record can use these files.
+  async function removeRejectedUploads(files: readonly ResumeBlobRecord[]) {
+    const cleanup = await Promise.allSettled(
+      files.map(({ storageKey }) => cloudRequest(api.deleteResumeFile(storageKey, accountId()))),
+    );
+    if (!accountIdentityChanged && cleanup.some((result) => result.status === "rejected")) {
+      reportCleanupFailure("The change was not saved, and its uploaded files could not be deleted and may still use storage. No automatic cleanup is scheduled.");
+    }
   }
 
   async function refreshCache(
@@ -675,11 +700,17 @@ export function createCloudStorageAdapter({
     // Ordinary state saves are measured once by the API client, including rebases.
     if (resumeFiles.length) serializeCloudSnapshot(normalizeSnapshot(proposed));
 
-    await Promise.all(
+    // Wait for every upload, so none can land after the cleanup below.
+    const uploads = await Promise.allSettled(
       resumeFiles.map(({ file, storageKey }) =>
         cloudRequest(api.putResumeFile(storageKey, documentBlob(file, storageKey, proposed), accountId())),
       ),
     );
+    const failedUpload = uploads.find((result) => result.status === "rejected");
+    if (failedUpload) {
+      await removeRejectedUploads(resumeFiles);
+      throw failedUpload.reason;
+    }
     await mutateSnapshot(
       (snapshot) => applyStorageMutation(snapshot, mutation, base),
       resumeFiles,
@@ -1055,8 +1086,7 @@ export function createCloudStorageAdapter({
           } catch (error) {
             if (!(error instanceof CloudRevisionConflictError) || !error.current) {
               // Network/5xx/invalid responses can hide a successful commit.
-              definitelyRejected = error instanceof CloudApiError &&
-                error.status >= 400 && error.status < 500;
+              definitelyRejected = isDefiniteRejection(error);
               throw error;
             }
             definitelyRejected = true;

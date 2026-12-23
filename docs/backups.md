@@ -42,6 +42,8 @@ would fit. Do not delete live files to manufacture space before a restore.
 After the cloud confirms the restore, files that only the replaced workspace
 used are deleted, so repeated restores do not fill the quota. If that cleanup
 fails, the restore stays committed and the document cleanup warning is shown.
+When saving a newly uploaded document is rejected, its file is deleted again; if
+the outcome is unconfirmed, the file is kept because the save may have worked.
 Failed ordinary document cleanup is reported separately from a confirmed save.
 Unused files may remain after a failed cleanup; this MVP does not promise
 automatic orphan reclamation or atomic replacement-quota accounting.
