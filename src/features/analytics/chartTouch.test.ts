@@ -3,10 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Charts keep their hovered item in useState(null) and measure their width in
 // useState(0); stand in for both so the handlers run without a DOM.
-const state = vi.hoisted(() => ({ setActive: vi.fn() }));
+const state = vi.hoisted(() => ({ ref: { current: null as unknown }, setActive: vi.fn() }));
 vi.mock("react", async (importOriginal) => ({
   ...await importOriginal<typeof import("react")>(),
-  useRef: () => ({ current: null }),
+  useRef: () => state.ref,
   useId: () => "test-id",
   useState: (initial: unknown) => {
     if (initial === 0) return [640, vi.fn()];
@@ -74,7 +74,7 @@ describe.each(charts)("%s on touch screens", (_name, render) => {
   });
 });
 
-describe("activity heatmap on touch screens", () => {
+describe("activity heatmap", () => {
   async function renderHeatmap() {
     const { AnalyticsPage } = await import("./AnalyticsPage");
     const { DEFAULT_ANALYTICS_SETTINGS, DEFAULT_USER_SETTINGS } = await import("../../lib/domain");
@@ -109,6 +109,63 @@ describe("activity heatmap on touch screens", () => {
 
     (scroller.props.onScroll as () => void)();
     expect(state.setActive).toHaveBeenCalledWith(null);
+  });
+
+  it("has one Tab stop, today, and moves between days with the arrow keys (#353)", async () => {
+    vi.useFakeTimers({ now: new Date(2026, 8, 24, 12) });
+    const heatmap = await renderHeatmap();
+    vi.useRealTimers();
+    const days = elements(heatmap).filter((e) => e.type === "button");
+    const today = days.findIndex((day) => day.props.tabIndex === 0);
+    expect(days.map((day) => day.props.tabIndex)).toEqual(days.map((_, index) => index === 23 ? 0 : -1));
+
+    const buttons = days.map(() => ({ focus: vi.fn(), scrollIntoView: vi.fn() }));
+    const press = (key: string, from: number, modifiers = {}) => {
+      const event = { currentTarget: { querySelectorAll: () => buttons }, key, preventDefault: vi.fn(), target: buttons[from], ...modifiers };
+      const group = elements(heatmap).find((e) => e.props.role === "group")!;
+      (group.props.onKeyDown as (event: unknown) => void)(event);
+      const focused = buttons.findIndex((button) => button.focus.mock.calls.length > 0);
+      buttons.forEach((button) => button.focus.mockClear());
+      return { focused, handled: event.preventDefault.mock.calls.length > 0 };
+    };
+
+    expect(press("ArrowUp", today)).toEqual({ focused: today - 1, handled: true });
+    expect(buttons[today - 1].scrollIntoView).toHaveBeenCalledWith({ block: "nearest", inline: "center" });
+    expect(press("ArrowDown", today)).toEqual({ focused: today + 1, handled: true });
+    expect(press("ArrowLeft", today)).toEqual({ focused: today - 7, handled: true });
+    expect(press("ArrowRight", 0)).toEqual({ focused: 7, handled: true });
+    // Past either end stays put; Tab and browser shortcuts are left alone.
+    expect(press("ArrowLeft", 3)).toEqual({ focused: -1, handled: true });
+    expect(press("ArrowDown", days.length - 1)).toEqual({ focused: -1, handled: true });
+    expect(press("Tab", today)).toEqual({ focused: -1, handled: false });
+    expect(press("ArrowLeft", today, { altKey: true })).toEqual({ focused: -1, handled: false });
+  });
+
+  it("makes days 24px on touch screens (#353)", async () => {
+    const heatmap = elements(await renderHeatmap());
+    for (const day of heatmap.filter((e) => e.type === "button")) {
+      expect(day.props.className).toContain("touch:h-6 touch:w-6");
+    }
+    // The rows must grow with the days, or they overlap.
+    const columns = heatmap.filter((e) => /grid-rows-/.test(String(e.props.className)));
+    expect(columns.length).toBeGreaterThan(1);
+    for (const column of columns) {
+      expect(column.props.className).toContain("touch:grid-rows-[14px_repeat(7,24px)]");
+    }
+  });
+
+  it("closes the summary of a day outside the visible part of the calendar", async () => {
+    const day = elements(await renderHeatmap()).find((e) => e.type === "button")!;
+    const showAt = (left: number) => {
+      state.ref.current = { getBoundingClientRect: () => ({ left: 100, top: 0, width: 300 }) };
+      (day.props.onPointerEnter as (event: unknown) => void)({ currentTarget: { getBoundingClientRect: () => ({ left, top: 20, width: 20 }) } });
+      state.ref.current = null;
+      return state.setActive.mock.lastCall![0];
+    };
+
+    expect(showAt(200)).toMatchObject({ left: 110, top: 20 });
+    expect(showAt(20)).toBeNull();
+    expect(showAt(500)).toBeNull();
   });
 });
 
