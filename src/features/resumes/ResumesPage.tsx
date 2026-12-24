@@ -15,10 +15,9 @@ import {
 } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { EmptyState } from "../../components/EmptyState";
-import { firstVisible } from "../../components/NativeModal";
+import { firstVisible, NativeModal } from "../../components/NativeModal";
 import { keepFocusAfterRemoval } from "../../lib/keepFocusAfterRemoval";
 import { useResumeFileActions } from "../../hooks/useResumeFileActions";
-import { useEscapeKey } from "../../hooks/useEscapeKey";
 import { changedDraftFields } from "../../lib/editIntent";
 import { formatDate, formatUpdatedAt } from "../../lib/format";
 import { formatFileSize } from "../../lib/resumeFiles";
@@ -355,6 +354,7 @@ export function ResumesPage({
         <DuplicateResumeDialog
           documentLabel={documentKind}
           duplicateOf={pendingDuplicate.duplicateOf}
+          error={uploadError}
           isUploading={isUploading}
           onCancel={cancelDuplicateUpload}
           onConfirm={() =>
@@ -369,23 +369,25 @@ export function ResumesPage({
 function DuplicateResumeDialog({
   documentLabel,
   duplicateOf,
+  error,
   isUploading,
   onCancel,
   onConfirm,
 }: {
   documentLabel: "cover letter" | "resume";
   duplicateOf: ResumeMetadata;
+  error: string;
   isUploading: boolean;
   onCancel: () => void;
   onConfirm: () => void;
 }) {
-  useEscapeKey(true, onCancel);
-
   return (
-    <div
-      aria-labelledby="duplicate-resume-title"
-      aria-modal="true"
+    <NativeModal
       className="modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4"
+      describedBy="duplicate-resume-body"
+      labelledBy="duplicate-resume-title"
+      // Closing during the upload would hide it, not stop it.
+      onRequestClose={() => { if (!isUploading) onCancel(); }}
       role="alertdialog"
     >
       <div className="w-full max-w-md rounded-lg bg-surface p-5 shadow-popover">
@@ -395,16 +397,18 @@ function DuplicateResumeDialog({
         >
           Exact duplicate {documentLabel}
         </h2>
-        <p className="mt-2 text-sm leading-6 text-muted">
+        <p className="mt-2 text-sm leading-6 text-muted" id="duplicate-resume-body">
           This file has the same contents as “{duplicateOf.displayName}”. No file
           has been saved yet.
         </p>
         <p className="mt-2 text-sm text-foreground">
           Upload it as a separate {documentLabel} anyway?
         </p>
+        <SaveError message={error} />
         <div className="mt-5 flex justify-end gap-2">
           <button
             className="h-10 rounded-lg border border-border px-4 text-sm font-semibold text-foreground hover:bg-slate-50"
+            data-initial-focus
             disabled={isUploading}
             onClick={onCancel}
             type="button"
@@ -421,7 +425,7 @@ function DuplicateResumeDialog({
           </button>
         </div>
       </div>
-    </div>
+    </NativeModal>
   );
 }
 
@@ -874,7 +878,7 @@ export function NameError({ editor }: { editor: Pick<ReturnType<typeof useDocume
 function SaveError({ message }: { message: string }) {
   return message ? (
     <p className="mt-2 text-xs font-medium text-destructive" role="alert">
-      {message}
+      <LinkifiedText text={message} />
     </p>
   ) : null;
 }
