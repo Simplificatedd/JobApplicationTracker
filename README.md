@@ -196,10 +196,11 @@ Two things to tell them first:
 <details>
 <summary><strong>How do I get updates?</strong></summary>
 
-Review updates in a PR and run CI. For the existing Direct Upload project,
-merging changes source only; use the separately approved manual production
-workflow after checking backups and resource bindings. Application schema changes
-need their own review and authorization; deployment never runs migrations.
+Review updates in a PR and export a backup before merging. Merging to `main`
+deploys automatically once CI passes. Deployment never runs migrations: an update
+that changes `migrations/` stops before uploading, so apply the reviewed migration
+first and then start the deployment manually. The first deployment of an empty
+project is also manual. See [deployment](docs/deployment.md#deployment).
 
 </details>
 
