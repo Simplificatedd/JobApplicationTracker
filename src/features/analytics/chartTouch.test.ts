@@ -141,6 +141,19 @@ describe("activity heatmap", () => {
     expect(press("ArrowLeft", today, { altKey: true })).toEqual({ focused: -1, handled: false });
   });
 
+  it("makes days 24px on touch screens (#353)", async () => {
+    const heatmap = elements(await renderHeatmap());
+    for (const day of heatmap.filter((e) => e.type === "button")) {
+      expect(day.props.className).toContain("touch:h-6 touch:w-6");
+    }
+    // The rows must grow with the days, or they overlap.
+    const columns = heatmap.filter((e) => /grid-rows-/.test(String(e.props.className)));
+    expect(columns.length).toBeGreaterThan(1);
+    for (const column of columns) {
+      expect(column.props.className).toContain("touch:grid-rows-[14px_repeat(7,24px)]");
+    }
+  });
+
   it("closes the summary of a day outside the visible part of the calendar", async () => {
     const day = elements(await renderHeatmap()).find((e) => e.type === "button")!;
     const showAt = (left: number) => {

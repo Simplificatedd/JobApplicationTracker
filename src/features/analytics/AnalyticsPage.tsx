@@ -790,6 +790,9 @@ const HEATMAP_TONE_CLASS: Record<CalendarDay["tone"], string> = {
 
 const WEEKDAY_LABELS = ["", "Mon", "", "Wed", "", "Fri", ""];
 
+// A month label above seven days, which are 24px on touch screens so a finger can hit them.
+const HEATMAP_ROWS_CLASS = "grid grid-rows-[14px_repeat(7,13px)] gap-[3px] touch:grid-rows-[14px_repeat(7,24px)]";
+
 // Weeks are columns, so left and right move a whole week.
 const DAY_STEPS: Record<string, number> = { ArrowDown: 1, ArrowLeft: -7, ArrowRight: 7, ArrowUp: -1 };
 
@@ -872,14 +875,14 @@ function ActivityHeatmap({ days }: { days: CalendarDay[] }) {
         tabIndex={-1}
       >
         <div className="inline-flex gap-[3px]">
-          <div className="mr-1 grid grid-rows-[14px_repeat(7,13px)] gap-[3px] text-[10px] leading-[13px] text-muted">
+          <div className={`mr-1 ${HEATMAP_ROWS_CLASS} text-[10px] leading-[13px] text-muted touch:leading-[24px]`}>
             <span />
             {WEEKDAY_LABELS.map((label, index) => (
               <span key={index}>{label}</span>
             ))}
           </div>
           {weeks.map((week, weekIndex) => (
-            <div className="grid grid-rows-[14px_repeat(7,13px)] gap-[3px]" key={weekIndex}>
+            <div className={HEATMAP_ROWS_CLASS} key={weekIndex}>
               <span className="whitespace-nowrap text-[10px] leading-[14px] text-muted">
                 {monthLabels[weekIndex]}
               </span>
@@ -887,7 +890,7 @@ function ActivityHeatmap({ days }: { days: CalendarDay[] }) {
                 day ? (
                   <button
                     aria-label={`${formatCalendarDate(day.date)}. ${day.summary}`}
-                    className={`h-[13px] w-[13px] rounded-[3px] transition hover:ring-2 hover:ring-foreground/30 focus-visible:ring-2 focus-visible:ring-primary ${HEATMAP_TONE_CLASS[day.tone]}`}
+                    className={`h-[13px] w-[13px] rounded-[3px] transition touch:h-6 touch:w-6 hover:ring-2 hover:ring-foreground/30 focus-visible:ring-2 focus-visible:ring-primary ${HEATMAP_TONE_CLASS[day.tone]}`}
                     key={day.date}
                     onBlur={() => setActiveDay(null)}
                     onFocus={(event) => {
