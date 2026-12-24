@@ -190,6 +190,17 @@ describe("store account invalidation", () => {
     expect(RenderStore().cloudAccountEmail).toBe("a@example.edu");
   });
 
+  it("lists documents newest first on load, the same as after a save (#423)", async () => {
+    const documents = ["2026-12-01", "2026-12-03", "2026-12-02"].map(day => ({ id: day, updatedAt: `${day}T00:00:00.000Z` })) as StorageSnapshot["resumes"];
+    storage.getCurrentSnapshot.mockReturnValue({ ...snapshot, resumes: documents, coverLetters: documents });
+    const order = () => { const { resumes, coverLetters } = RenderStore(); return [resumes, coverLetters].map(list => list.map(item => item.id)); };
+    const newestFirst = ["2026-12-03", "2026-12-02", "2026-12-01"];
+    RenderStore(); await flush();
+    expect(order()).toEqual([newestFirst, newestFirst]);
+    await RenderStore().updateSettings({ defaultFollowUpPromptDays: 5 });
+    expect(order()).toEqual([newestFirst, newestFirst]);
+  });
+
   it("hydrates cloud data with a separate cache warning", async () => {
     storage.getCacheWarning.mockReturnValue("Browser cache is unavailable. Confirmed saves do not need to be repeated.");
     RenderStore(); await flush();

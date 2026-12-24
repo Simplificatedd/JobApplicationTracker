@@ -326,7 +326,7 @@ export function useTrackerStore(): TrackerStore {
         setInterviews(snapshot.interviews);
         setAssessments(snapshot.assessments ?? []);
         setNotificationState(snapshot.notificationState);
-        setResumes(snapshot.resumes);
+        setResumes(sortResumes(snapshot.resumes));
         setSettings(normalizeUserSettings(snapshot.settings));
         setTablePreferences(snapshot.tablePreferences);
         setCloudAccountEmail(cloudStorageAdapter.getAccount()?.email ?? null);
