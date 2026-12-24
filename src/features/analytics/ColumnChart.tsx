@@ -49,7 +49,8 @@ export function ColumnChart({
             onBlur={() => setActiveLabel(null)}
             onFocus={() => setActiveLabel(item.label)}
             onPointerEnter={() => setActiveLabel(item.label)}
-            tabIndex={0}
+            // Hundreds of Tab stops would trap keyboard users; the other views have the values.
+            tabIndex={isPacked ? undefined : 0}
           >
             <div
               className="flex w-full flex-col items-center justify-end gap-1"
