@@ -3,14 +3,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Charts keep their hovered item in useState(null) and measure their width in
 // useState(0); stand in for both so the handlers run without a DOM.
-const state = vi.hoisted(() => ({ ref: { current: null as unknown }, setActive: vi.fn() }));
+const state = vi.hoisted(() => ({ nulls: [] as unknown[], ref: { current: null as unknown }, setActive: vi.fn() }));
 vi.mock("react", async (importOriginal) => ({
   ...await importOriginal<typeof import("react")>(),
   useRef: () => state.ref,
   useId: () => "test-id",
   useState: (initial: unknown) => {
     if (initial === 0) return [640, vi.fn()];
-    if (initial === null) return [null, state.setActive];
+    if (initial === null) return [state.nulls.shift() ?? null, state.setActive];
     return [typeof initial === "function" ? (initial as () => unknown)() : initial, vi.fn()];
   },
   useEffect: () => {},
@@ -75,7 +75,7 @@ describe.each(charts)("%s on touch screens", (_name, render) => {
 });
 
 describe("activity heatmap", () => {
-  async function renderHeatmap() {
+  async function renderHeatmap(focusedDate: string | null = null) {
     const { AnalyticsPage } = await import("./AnalyticsPage");
     const { DEFAULT_ANALYTICS_SETTINGS, DEFAULT_USER_SETTINGS } = await import("../../lib/domain");
     const { application } = await import("../../test/assessmentFixtures");
@@ -90,7 +90,10 @@ describe("activity heatmap", () => {
       applications: [{ ...application, dateApplied: "2026-09-20" }], assessments: [], interviews: [],
       onUpdateAnalyticsSettings: vi.fn(), userSettings: DEFAULT_USER_SETTINGS,
     });
-    return callNamed(callNamed(page, "ActivityCalendar"), "ActivityHeatmap");
+    const calendar = callNamed(page, "ActivityCalendar");
+    // The heatmap's states: the day shown, then the day last focused.
+    state.nulls = [null, focusedDate];
+    return callNamed(calendar, "ActivityHeatmap");
   }
 
   it("keeps a tapped day's summary when the finger lifts and clears for a mouse", async () => {
@@ -138,6 +141,29 @@ describe("activity heatmap", () => {
     expect(press("ArrowDown", days.length - 1)).toEqual({ focused: -1, handled: true });
     expect(press("Tab", today)).toEqual({ focused: -1, handled: false });
     expect(press("ArrowLeft", today, { altKey: true })).toEqual({ focused: -1, handled: false });
+  });
+
+  it("returns to the last focused day and keeps its summary open while the keyboard scrolls (#353)", async () => {
+    const heatmap = elements(await renderHeatmap("2026-09-10"));
+    const group = heatmap.find((e) => e.props.role === "group")!;
+    const days = heatmap.filter((e) => e.type === "button");
+    const stops = days.filter((day) => day.props.tabIndex === 0);
+    expect(stops.map((day) => day.key)).toEqual(["2026-09-10"]);
+    // Firefox would otherwise add the scrolling area itself.
+    expect(group.props.tabIndex).toBe(-1);
+
+    (stops[0].props.onFocus as (event: unknown) => void)({ currentTarget: {} });
+    expect(state.setActive).toHaveBeenCalledWith("2026-09-10");
+
+    const box = (left: number, width: number) => () => ({ left, right: left + width, top: 0, width });
+    const focused = { getBoundingClientRect: box(50, 20) };
+    state.ref.current = {
+      getBoundingClientRect: box(0, 300),
+      querySelector: (selector: string) => selector === "button:focus-visible" ? focused : null,
+    };
+    (group.props.onScroll as () => void)();
+    state.ref.current = null;
+    expect(state.setActive).toHaveBeenLastCalledWith(expect.objectContaining({ day: expect.objectContaining({ date: "2026-09-10" }) }));
   });
 
   it("makes days 24px on touch screens (#353)", async () => {
