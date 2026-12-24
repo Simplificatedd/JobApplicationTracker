@@ -6,7 +6,7 @@ import {
   Settings2,
   Trophy,
 } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import { useScrollStrip } from "../../hooks/useScrollStrip";
 import { APPLICATION_STATUSES } from "../../lib/constants";
 import { EARLIEST_YEAR } from "../../lib/dateTime";
@@ -790,6 +790,9 @@ const HEATMAP_TONE_CLASS: Record<CalendarDay["tone"], string> = {
 
 const WEEKDAY_LABELS = ["", "Mon", "", "Wed", "", "Fri", ""];
 
+// Weeks are columns, so left and right move a whole week.
+const DAY_STEPS: Record<string, number> = { ArrowDown: 1, ArrowLeft: -7, ArrowRight: 7, ArrowUp: -1 };
+
 function ActivityHeatmap({ days }: { days: CalendarDay[] }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [activeDay, setActiveDay] = useState<{
@@ -797,6 +800,11 @@ function ActivityHeatmap({ days }: { days: CalendarDay[] }) {
     left: number;
     top: number;
   } | null>(null);
+  const [focusedDate, setFocusedDate] = useState<string | null>(null);
+  // Only one day is a Tab stop; the arrow keys reach the others.
+  const tabStop = days.some((day) => day.date === focusedDate)
+    ? focusedDate
+    : createDateStamp(new Date());
   const weeks = groupDaysIntoWeeks(days);
   const monthLabels = getMonthLabels(weeks);
 
@@ -816,20 +824,53 @@ function ActivityHeatmap({ days }: { days: CalendarDay[] }) {
     }
 
     const cell = target.getBoundingClientRect();
-    const container = scroller.parentElement?.getBoundingClientRect();
+    const container = scroller.getBoundingClientRect();
+    const left = cell.left - container.left + cell.width / 2;
 
-    setActiveDay({
-      day,
-      left: cell.left - (container?.left ?? 0) + cell.width / 2,
-      top: cell.top - (container?.top ?? 0),
-    });
+    // A day scrolled out of view would show its summary outside the card.
+    setActiveDay(left < 0 || left > container.width ? null : { day, left, top: cell.top - container.top });
+  }
+
+  function moveDayWithKeyboard(event: KeyboardEvent<HTMLDivElement>) {
+    const step = DAY_STEPS[event.key];
+
+    if (!step || event.target === event.currentTarget || event.altKey || event.ctrlKey || event.metaKey) {
+      return;
+    }
+
+    event.preventDefault();
+    const buttons = [...event.currentTarget.querySelectorAll("button")];
+    const next = buttons[buttons.indexOf(event.target as HTMLButtonElement) + step];
+    next?.focus();
+    // At the edge, the day's summary would hang outside the card.
+    next?.scrollIntoView({ block: "nearest", inline: "center" });
+  }
+
+  // Scrolling moves the days away from the summary, so close it, unless the
+  // keyboard moved to a day that had to scroll into view.
+  function handleScroll() {
+    const focused = scrollRef.current?.querySelector<HTMLElement>("button:focus-visible");
+    const day = focused && days.find((item) => item.date === focusedDate);
+
+    if (day) {
+      showDay(day, focused);
+    } else {
+      setActiveDay(null);
+    }
   }
 
   return (
     <div className="relative">
-      {/* The summary is placed where the day was when shown; scrolling moves the
-          days away from it, so close it. */}
-      <div className="overflow-x-auto pb-1" onScroll={() => setActiveDay(null)} ref={scrollRef}>
+      <div
+        aria-label="Activity calendar. Use arrow keys to move between days."
+        className="overflow-x-auto pb-1"
+        onKeyDown={moveDayWithKeyboard}
+        onScroll={handleScroll}
+        ref={scrollRef}
+        role="group"
+        // Firefox makes scrollable areas Tab stops of their own.
+        tabIndex={-1}
+      >
         <div className="inline-flex gap-[3px]">
           <div className="mr-1 grid grid-rows-[14px_repeat(7,13px)] gap-[3px] text-[10px] leading-[13px] text-muted">
             <span />
@@ -849,9 +890,13 @@ function ActivityHeatmap({ days }: { days: CalendarDay[] }) {
                     className={`h-[13px] w-[13px] rounded-[3px] transition hover:ring-2 hover:ring-foreground/30 focus-visible:ring-2 focus-visible:ring-primary ${HEATMAP_TONE_CLASS[day.tone]}`}
                     key={day.date}
                     onBlur={() => setActiveDay(null)}
-                    onFocus={(event) => showDay(day, event.currentTarget)}
+                    onFocus={(event) => {
+                      setFocusedDate(day.date);
+                      showDay(day, event.currentTarget);
+                    }}
                     onPointerEnter={(event) => showDay(day, event.currentTarget)}
                     {...clearOnMouseLeave(() => setActiveDay(null))}
+                    tabIndex={day.date === tabStop ? 0 : -1}
                     type="button"
                   />
                 ) : (
