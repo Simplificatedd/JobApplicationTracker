@@ -40,8 +40,9 @@ it("focuses the fallback when the opener is no longer rendered, and the opener o
     close = vi.fn(() => { this.open = false; });
   }
   vi.stubGlobal("HTMLElement", Element);
+  const body = new Element();
   const open = (opener: Element, fallback?: Element) => {
-    vi.stubGlobal("document", { activeElement: opener, addEventListener: vi.fn(), removeEventListener: vi.fn() });
+    vi.stubGlobal("document", { activeElement: opener, body, addEventListener: vi.fn(), removeEventListener: vi.fn() });
     host.dialog = new Dialog();
     NativeModal({ className: "x", labelledBy: "t", children: null, onRequestClose: vi.fn(), fallbackFocus: fallback && (() => fallback as unknown as HTMLElement) });
     host.cleanups.splice(0).forEach(cleanup => cleanup());
@@ -61,6 +62,11 @@ it("focuses the fallback when the opener is no longer rendered, and the opener o
   const removed = new Element(); removed.isConnected = false; const replacement = new Element();
   open(removed, replacement);
   expect(replacement.focus).toHaveBeenCalled(); expect(removed.focus).not.toHaveBeenCalled();
+
+  // The opener was disabled, so nothing had focus: use the fallback (#425).
+  const uploadButton = new Element();
+  open(body, uploadButton);
+  expect(uploadButton.focus).toHaveBeenCalled(); expect(body.focus).not.toHaveBeenCalled();
 
   // A removed opener without a fallback is left alone, as before.
   const orphan = new Element(); orphan.isConnected = false;

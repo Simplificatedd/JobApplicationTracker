@@ -385,6 +385,8 @@ function DuplicateResumeDialog({
     <NativeModal
       className="modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4"
       describedBy="duplicate-resume-body"
+      // The upload button is disabled, so may lose focus, while the file is checked.
+      fallbackFocus={() => firstVisible("[data-document-upload]")}
       labelledBy="duplicate-resume-title"
       // Closing during the upload would hide it, not stop it.
       onRequestClose={() => { if (!isUploading) onCancel(); }}
