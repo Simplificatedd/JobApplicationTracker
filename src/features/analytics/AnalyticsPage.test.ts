@@ -13,6 +13,7 @@ import {
   derivePipelineByStatus,
   isInDateRange,
 } from "./AnalyticsPage";
+import { fillPeriods } from "./TimeSeriesChart";
 
 const interviews: Interview[] = [
   {
@@ -317,5 +318,19 @@ describe.each(["UTC", "Asia/Singapore", "America/Los_Angeles"])("analytics time 
     expect(deriveInterviewsOverTime(instant, "weekly")).toEqual([
       { label: zone === "Asia/Singapore" ? "2026-11-08 week" : "2026-11-01 week", value: 1 },
     ]);
+  });
+});
+
+describe("daily charts over a long range (#414)", () => {
+  const points = (last: string) => fillPeriods([{ label: "2025-01-01", value: 1 }, { label: last, value: 2 }], "daily");
+
+  it("keeps every empty day over 14 months", () => {
+    const filled = points("2026-03-03");
+    expect(filled).toHaveLength(427);
+    expect(filled.filter((point) => point.value === 0)).toHaveLength(425);
+  });
+
+  it("still leaves an extreme range unfilled", () => {
+    expect(points("2206-01-01")).toHaveLength(2);
   });
 });

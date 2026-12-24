@@ -14,7 +14,8 @@ type TimeGrouping = AnalyticsSettings["defaultTimeGrouping"];
 
 const CHART_HEIGHT = 220;
 const PADDING = { top: 16, right: 16, bottom: 28, left: 36 };
-const MAX_FILLED_PERIODS = 400;
+// About three years of days; a mistyped date must not create a huge chart.
+const MAX_FILLED_PERIODS = 1100;
 
 export function TimeSeriesChart({
   color = "var(--color-primary)",

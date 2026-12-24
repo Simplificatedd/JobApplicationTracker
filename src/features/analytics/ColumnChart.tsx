@@ -20,7 +20,10 @@ export function ColumnChart({
   // Many columns (for example weekly periods) only label every few columns
   // and show values on hover to avoid overlapping text.
   const isDense = data.length > 12;
-  const labelEvery = isDense ? Math.ceil(data.length / 8) : 1;
+  // Hundreds of gaps would push the columns out of the card, and each date needs
+  // the empty space beside its narrow column.
+  const isPacked = data.length > 100;
+  const labelEvery = isDense ? Math.ceil(data.length / (isPacked ? 5 : 8)) : 1;
 
   if (data.length === 0 || total === 0) {
     return <EmptyChart />;
@@ -28,7 +31,7 @@ export function ColumnChart({
 
   return (
     <div
-      className={`flex items-end ${isDense ? "gap-0.5" : "gap-2"}`}
+      className={`flex items-end ${isPacked ? "" : isDense ? "gap-0.5" : "gap-2"}`}
       {...clearOnMouseLeave(() => setActiveLabel(null))}
     >
       {data.map((item, index) => {
@@ -46,7 +49,8 @@ export function ColumnChart({
             onBlur={() => setActiveLabel(null)}
             onFocus={() => setActiveLabel(item.label)}
             onPointerEnter={() => setActiveLabel(item.label)}
-            tabIndex={0}
+            // Hundreds of Tab stops would trap keyboard users; the other views have the values.
+            tabIndex={isPacked ? undefined : 0}
           >
             <div
               className="flex w-full flex-col items-center justify-end gap-1"
@@ -68,7 +72,7 @@ export function ColumnChart({
               />
             </div>
             <span
-              className="w-full truncate border-t border-border pt-1.5 text-center text-xs text-muted"
+              className={`w-full border-t border-border pt-1.5 text-center text-xs text-muted ${isPacked ? "whitespace-nowrap" : "truncate"}`}
               title={item.label}
             >
               {index % labelEvery === 0 ? shortLabel(item.label) : "\u00a0"}
