@@ -563,7 +563,10 @@ export function StackedColumnChart({
     series.reduce((sum, item) => sum + (item.values[index] ?? 0), 0),
   );
   const max = Math.max(1, ...totals);
-  const labelEvery = Math.max(1, Math.ceil(labels.length / 8));
+  // As in ColumnChart: no gaps between hundreds of columns, and room for dates.
+  const isPacked = labels.length > 100;
+  const gap = isPacked ? "" : "gap-1";
+  const labelEvery = Math.max(1, Math.ceil(labels.length / (isPacked ? 5 : 8)));
 
   if (labels.length === 0 || totals.every((total) => total === 0)) {
     return <EmptyChart />;
@@ -572,7 +575,7 @@ export function StackedColumnChart({
   return (
     <div className="relative">
       <div
-        className="flex items-end gap-1"
+        className={`flex items-end ${gap}`}
         {...clearOnMouseLeave(() => setActiveIndex(null))}
         style={{ height: STACK_HEIGHT }}
       >
@@ -601,9 +604,9 @@ export function StackedColumnChart({
           </div>
         ))}
       </div>
-      <div className="mt-1.5 flex gap-1 border-t border-border pt-1.5">
+      <div className={`mt-1.5 flex ${gap} border-t border-border pt-1.5`}>
         {labels.map((label, index) => (
-          <span className="min-w-0 flex-1 truncate text-center text-[11px] text-muted" key={label}>
+          <span className={`min-w-0 flex-1 text-center text-[11px] text-muted ${isPacked ? "whitespace-nowrap" : "truncate"}`} key={label}>
             {index % labelEvery === 0 ? formatLabel(label, true) : ""}
           </span>
         ))}
