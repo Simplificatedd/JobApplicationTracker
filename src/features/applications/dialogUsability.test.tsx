@@ -1092,6 +1092,9 @@ it("keeps the duplicate file dialog modal, and shows a failed upload inside it (
   const modal = () => named(dialog(), "NativeModal");
   expect(modal().props).toMatchObject({ role: "alertdialog", labelledBy: "duplicate-resume-title" });
   expect(button(dialog(), "Cancel").props["data-initial-focus"]).toBe(true);
+  const uploadButton = { getClientRects: () => [{}] };
+  vi.stubGlobal("document", { querySelectorAll: (selector: string) => selector === "[data-document-upload]" ? [uploadButton] : [] });
+  expect(call(modal().props.fallbackFocus)).toBe(uploadButton);
 
   let fail!: (error: Error) => void;
   upload.mockReturnValueOnce(new Promise((_, reject) => { fail = reject; }));
