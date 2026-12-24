@@ -3,14 +3,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Charts keep their hovered item in useState(null) and measure their width in
 // useState(0); stand in for both so the handlers run without a DOM.
-const state = vi.hoisted(() => ({ ref: { current: null as unknown }, setActive: vi.fn() }));
+const state = vi.hoisted(() => ({ nulls: [] as unknown[], ref: { current: null as unknown }, setActive: vi.fn() }));
 vi.mock("react", async (importOriginal) => ({
   ...await importOriginal<typeof import("react")>(),
   useRef: () => state.ref,
   useId: () => "test-id",
   useState: (initial: unknown) => {
     if (initial === 0) return [640, vi.fn()];
-    if (initial === null) return [null, state.setActive];
+    if (initial === null) return [state.nulls.shift() ?? null, state.setActive];
     return [typeof initial === "function" ? (initial as () => unknown)() : initial, vi.fn()];
   },
   useEffect: () => {},
@@ -75,7 +75,7 @@ describe.each(charts)("%s on touch screens", (_name, render) => {
 });
 
 describe("activity heatmap", () => {
-  async function renderHeatmap() {
+  async function renderHeatmap(focusedDate: string | null = null) {
     const { AnalyticsPage } = await import("./AnalyticsPage");
     const { DEFAULT_ANALYTICS_SETTINGS, DEFAULT_USER_SETTINGS } = await import("../../lib/domain");
     const { application } = await import("../../test/assessmentFixtures");
@@ -90,7 +90,10 @@ describe("activity heatmap", () => {
       applications: [{ ...application, dateApplied: "2026-09-20" }], assessments: [], interviews: [],
       onUpdateAnalyticsSettings: vi.fn(), userSettings: DEFAULT_USER_SETTINGS,
     });
-    return callNamed(callNamed(page, "ActivityCalendar"), "ActivityHeatmap");
+    const calendar = callNamed(page, "ActivityCalendar");
+    // The heatmap's states: the day shown, then the day last focused.
+    state.nulls = [null, focusedDate];
+    return callNamed(calendar, "ActivityHeatmap");
   }
 
   it("keeps a tapped day's summary when the finger lifts and clears for a mouse", async () => {
@@ -119,7 +122,7 @@ describe("activity heatmap", () => {
     const today = days.findIndex((day) => day.props.tabIndex === 0);
     expect(days.map((day) => day.props.tabIndex)).toEqual(days.map((_, index) => index === 23 ? 0 : -1));
 
-    const buttons = days.map(() => ({ focus: vi.fn(), scrollIntoView: vi.fn() }));
+    const buttons = days.map(() => ({ focus: vi.fn() }));
     const press = (key: string, from: number, modifiers = {}) => {
       const event = { currentTarget: { querySelectorAll: () => buttons }, key, preventDefault: vi.fn(), target: buttons[from], ...modifiers };
       const group = elements(heatmap).find((e) => e.props.role === "group")!;
@@ -130,7 +133,6 @@ describe("activity heatmap", () => {
     };
 
     expect(press("ArrowUp", today)).toEqual({ focused: today - 1, handled: true });
-    expect(buttons[today - 1].scrollIntoView).toHaveBeenCalledWith({ block: "nearest", inline: "center" });
     expect(press("ArrowDown", today)).toEqual({ focused: today + 1, handled: true });
     expect(press("ArrowLeft", today)).toEqual({ focused: today - 7, handled: true });
     expect(press("ArrowRight", 0)).toEqual({ focused: 7, handled: true });
@@ -139,6 +141,29 @@ describe("activity heatmap", () => {
     expect(press("ArrowDown", days.length - 1)).toEqual({ focused: -1, handled: true });
     expect(press("Tab", today)).toEqual({ focused: -1, handled: false });
     expect(press("ArrowLeft", today, { altKey: true })).toEqual({ focused: -1, handled: false });
+  });
+
+  it("returns to the last focused day and keeps its summary open while the keyboard scrolls (#353)", async () => {
+    const heatmap = elements(await renderHeatmap("2026-09-10"));
+    const group = heatmap.find((e) => e.props.role === "group")!;
+    const days = heatmap.filter((e) => e.type === "button");
+    const stops = days.filter((day) => day.props.tabIndex === 0);
+    expect(stops.map((day) => day.key)).toEqual(["2026-09-10"]);
+    // Firefox would otherwise add the scrolling area itself.
+    expect(group.props.tabIndex).toBe(-1);
+
+    (stops[0].props.onFocus as (event: unknown) => void)({ currentTarget: {} });
+    expect(state.setActive).toHaveBeenCalledWith("2026-09-10");
+
+    const box = (left: number, width: number) => () => ({ left, right: left + width, top: 0, width });
+    const focused = { getBoundingClientRect: box(50, 20) };
+    state.ref.current = {
+      getBoundingClientRect: box(0, 300),
+      querySelector: (selector: string) => selector === "button:focus-visible" ? focused : null,
+    };
+    (group.props.onScroll as () => void)();
+    state.ref.current = null;
+    expect(state.setActive).toHaveBeenLastCalledWith(expect.objectContaining({ day: expect.objectContaining({ date: "2026-09-10" }) }));
   });
 
   it("makes days 24px on touch screens (#353)", async () => {
@@ -154,16 +179,21 @@ describe("activity heatmap", () => {
     }
   });
 
-  it("closes the summary of a day outside the visible part of the calendar", async () => {
+  it("keeps a day's summary inside the calendar and closes it when the day is out of view", async () => {
     const day = elements(await renderHeatmap()).find((e) => e.type === "button")!;
     const showAt = (left: number) => {
-      state.ref.current = { getBoundingClientRect: () => ({ left: 100, top: 0, width: 300 }) };
-      (day.props.onPointerEnter as (event: unknown) => void)({ currentTarget: { getBoundingClientRect: () => ({ left, top: 20, width: 20 }) } });
+      state.ref.current = { getBoundingClientRect: () => ({ left: 100, right: 400, top: 0, width: 300 }) };
+      (day.props.onPointerEnter as (event: unknown) => void)({ currentTarget: { getBoundingClientRect: () => ({ left, right: left + 20, top: 20, width: 20 }) } });
       state.ref.current = null;
       return state.setActive.mock.lastCall![0];
     };
 
-    expect(showAt(200)).toMatchObject({ left: 110, top: 20 });
+    // Each half opens towards the middle, where there is room.
+    expect(showAt(200).position).toEqual({ left: 100, top: 14 });
+    expect(showAt(375).position).toEqual({ right: 5, top: 14 });
+    // A day cut off by the edge.
+    expect(showAt(95).position).toEqual({ left: 0, top: 14 });
+    expect(showAt(385).position).toEqual({ right: 0, top: 14 });
     expect(showAt(20)).toBeNull();
     expect(showAt(500)).toBeNull();
   });
