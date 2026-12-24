@@ -800,8 +800,7 @@ function ActivityHeatmap({ days }: { days: CalendarDay[] }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [activeDay, setActiveDay] = useState<{
     day: CalendarDay;
-    left: number;
-    top: number;
+    position: { left: number; top: number } | { right: number; top: number };
   } | null>(null);
   const [focusedDate, setFocusedDate] = useState<string | null>(null);
   // Only one day is a Tab stop; the arrow keys reach the others.
@@ -828,10 +827,22 @@ function ActivityHeatmap({ days }: { days: CalendarDay[] }) {
 
     const cell = target.getBoundingClientRect();
     const container = scroller.getBoundingClientRect();
-    const left = cell.left - container.left + cell.width / 2;
+    const center = cell.left - container.left + cell.width / 2;
+    const top = cell.top - container.top - 6;
 
     // A day scrolled out of view would show its summary outside the card.
-    setActiveDay(left < 0 || left > container.width ? null : { day, left, top: cell.top - container.top });
+    if (center < 0 || center > container.width) {
+      setActiveDay(null);
+      return;
+    }
+
+    // Line up with the day's own edge and open towards the middle, where there is room.
+    setActiveDay({
+      day,
+      position: center > container.width / 2
+        ? { right: Math.max(0, container.right - cell.right), top }
+        : { left: Math.max(0, cell.left - container.left), top },
+    });
   }
 
   function moveDayWithKeyboard(event: KeyboardEvent<HTMLDivElement>) {
@@ -843,10 +854,7 @@ function ActivityHeatmap({ days }: { days: CalendarDay[] }) {
 
     event.preventDefault();
     const buttons = [...event.currentTarget.querySelectorAll("button")];
-    const next = buttons[buttons.indexOf(event.target as HTMLButtonElement) + step];
-    next?.focus();
-    // At the edge, the day's summary would hang outside the card.
-    next?.scrollIntoView({ block: "nearest", inline: "center" });
+    buttons[buttons.indexOf(event.target as HTMLButtonElement) + step]?.focus();
   }
 
   // Scrolling moves the days away from the summary, so close it, unless the
@@ -912,8 +920,8 @@ function ActivityHeatmap({ days }: { days: CalendarDay[] }) {
       </div>
       {activeDay ? (
         <div
-          className="pointer-events-none absolute z-10 max-w-72 -translate-x-1/2 -translate-y-full rounded-md border border-border bg-surface px-3 py-2 text-xs shadow-popover"
-          style={{ left: activeDay.left, top: activeDay.top - 6 }}
+          className="pointer-events-none absolute z-10 max-w-72 -translate-y-full rounded-md border border-border bg-surface px-3 py-2 text-xs shadow-popover"
+          style={activeDay.position}
         >
           <p className="font-semibold text-foreground">
             {formatCalendarDate(activeDay.day.date)}

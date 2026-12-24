@@ -119,7 +119,7 @@ describe("activity heatmap", () => {
     const today = days.findIndex((day) => day.props.tabIndex === 0);
     expect(days.map((day) => day.props.tabIndex)).toEqual(days.map((_, index) => index === 23 ? 0 : -1));
 
-    const buttons = days.map(() => ({ focus: vi.fn(), scrollIntoView: vi.fn() }));
+    const buttons = days.map(() => ({ focus: vi.fn() }));
     const press = (key: string, from: number, modifiers = {}) => {
       const event = { currentTarget: { querySelectorAll: () => buttons }, key, preventDefault: vi.fn(), target: buttons[from], ...modifiers };
       const group = elements(heatmap).find((e) => e.props.role === "group")!;
@@ -130,7 +130,6 @@ describe("activity heatmap", () => {
     };
 
     expect(press("ArrowUp", today)).toEqual({ focused: today - 1, handled: true });
-    expect(buttons[today - 1].scrollIntoView).toHaveBeenCalledWith({ block: "nearest", inline: "center" });
     expect(press("ArrowDown", today)).toEqual({ focused: today + 1, handled: true });
     expect(press("ArrowLeft", today)).toEqual({ focused: today - 7, handled: true });
     expect(press("ArrowRight", 0)).toEqual({ focused: 7, handled: true });
@@ -154,16 +153,21 @@ describe("activity heatmap", () => {
     }
   });
 
-  it("closes the summary of a day outside the visible part of the calendar", async () => {
+  it("keeps a day's summary inside the calendar and closes it when the day is out of view", async () => {
     const day = elements(await renderHeatmap()).find((e) => e.type === "button")!;
     const showAt = (left: number) => {
-      state.ref.current = { getBoundingClientRect: () => ({ left: 100, top: 0, width: 300 }) };
-      (day.props.onPointerEnter as (event: unknown) => void)({ currentTarget: { getBoundingClientRect: () => ({ left, top: 20, width: 20 }) } });
+      state.ref.current = { getBoundingClientRect: () => ({ left: 100, right: 400, top: 0, width: 300 }) };
+      (day.props.onPointerEnter as (event: unknown) => void)({ currentTarget: { getBoundingClientRect: () => ({ left, right: left + 20, top: 20, width: 20 }) } });
       state.ref.current = null;
       return state.setActive.mock.lastCall![0];
     };
 
-    expect(showAt(200)).toMatchObject({ left: 110, top: 20 });
+    // Each half opens towards the middle, where there is room.
+    expect(showAt(200).position).toEqual({ left: 100, top: 14 });
+    expect(showAt(375).position).toEqual({ right: 5, top: 14 });
+    // A day cut off by the edge.
+    expect(showAt(95).position).toEqual({ left: 0, top: 14 });
+    expect(showAt(385).position).toEqual({ right: 0, top: 14 });
     expect(showAt(20)).toBeNull();
     expect(showAt(500)).toBeNull();
   });
