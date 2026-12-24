@@ -1079,3 +1079,31 @@ it("allows one contact edit at a time and never closes over it (#412)", () => {
   close();
   expect(props.onClose).toHaveBeenCalledTimes(1);
 });
+
+it("keeps the duplicate file dialog modal, and shows a failed upload inside it (#425)", async () => {
+  const duplicateOf = { id: "r1", displayName: "Resume" };
+  const upload = vi.fn().mockResolvedValueOnce({ saved: false, duplicateOf });
+  const page = () => render(() => ResumesPage({ applications: [], getResumeFile: vi.fn(), onDeleteResume: vi.fn(), onUpdateResume: vi.fn(), onUploadResume: upload, resumes: [] }));
+  const dialog = () => { const e = named(page(), "DuplicateResumeDialog"); return e && call(e.type, e.props); };
+  const settle = () => new Promise(resolve => setTimeout(resolve));
+  const input = elements(page()).find(e => e.type === "input" && e.props.type === "file")!;
+  call(input.props.onChange, { currentTarget: { value: "" }, target: { files: [{ name: "resume.pdf" }] } }); await settle();
+
+  const modal = () => named(dialog(), "NativeModal");
+  expect(modal().props).toMatchObject({ role: "alertdialog", labelledBy: "duplicate-resume-title" });
+  expect(button(dialog(), "Cancel").props["data-initial-focus"]).toBe(true);
+  const uploadButton = { getClientRects: () => [{}] };
+  vi.stubGlobal("document", { querySelectorAll: (selector: string) => selector === "[data-document-upload]" ? [uploadButton] : [] });
+  expect(call(modal().props.fallbackFocus)).toBe(uploadButton);
+
+  let fail!: (error: Error) => void;
+  upload.mockReturnValueOnce(new Promise((_, reject) => { fail = reject; }));
+  call(button(dialog(), "Upload anyway").props.onClick);
+  call(modal().props.onRequestClose); // Escape can't hide an upload that is still running.
+  expect(modal()).toBeDefined();
+  fail(new Error("Network error")); await settle();
+  expect(text(named(dialog(), "SaveError").props.message)).toBe("Network error");
+
+  call(modal().props.onRequestClose);
+  expect(dialog()).toBeUndefined();
+});
